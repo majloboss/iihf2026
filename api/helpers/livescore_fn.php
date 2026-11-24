@@ -304,10 +304,7 @@ function livescore_call_model_prompt(string $prompt, string $model, int $maxToke
     $content = $ai['choices'][0]['message']['content'] ?? '';
     if ($finish === 'length') {
         // Z pola sa daju zachranit celé objekty, ktore sa stihli dopisat.
-        $saved = null;
-        if (preg_match('/\[.*\}/s', $content, $m)) {
-            $saved = json_decode($m[0] . ']', true);
-        }
+        $saved = livescore_salvage_array($content);
         return ['data' => is_array($saved) ? $saved : null,
                 'content' => $content, 'usage' => $ai['usage'] ?? null,
                 'error' => is_array($saved) ? null
@@ -322,4 +319,21 @@ function livescore_call_model_prompt(string $prompt, string $model, int $maxToke
         'usage'   => $ai['usage'] ?? null,
         'error'   => null,
     ];
+}
+
+// Zachrani z orezanej odpovede vsetky objekty, ktore sa stihli dopisat.
+// Hladny regex /\[.*\}/s chytil aj nedopisany objekt (koncil na '}' vnorenom
+// v nom alebo v texte), json_decode zlyhal a hlasilo sa "Model nevratil pole
+// zapasov". Teraz sa pole skusa uzavriet za kazdou '}' od konca, kym nevznikne
+// platny JSON — teda za poslednym kompletnym objektom.
+function livescore_salvage_array(string $content): ?array {
+    $start = strpos($content, '[');
+    if ($start === false) return null;
+    $body = substr($content, $start);
+    $pos = strlen($body);
+    while (($pos = strrpos(substr($body, 0, $pos), '}')) !== false) {
+        $data = json_decode(substr($body, 0, $pos + 1) . ']', true);
+        if (is_array($data) && isset($data[0])) return $data;
+    }
+    return null;
 }
