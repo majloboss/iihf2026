@@ -49,6 +49,11 @@ export const deactivateAnnouncement = (id) => apiFetch('v1/admin/announcements',
 
 // Zobrazenie oznamu na Prehľade a v histórii. Sú nezávislé — keď sú vypnuté
 // obe, oznam nie je vidieť nikde, ale nič sa nemaže a dá sa zapnúť späť.
+// Oprava textu oznamu (preklep).
+export const updateAnnouncementText = (id, body) => apiFetch('v1/admin/announcements', {
+    method: 'PATCH', body: JSON.stringify({ id, body })
+});
+
 export const updateAnnouncementFlags = (id, { is_active, show_dashboard }) =>
     apiFetch('v1/admin/announcements', {
         method: 'PATCH', body: JSON.stringify({ id, is_active, show_dashboard })

@@ -1,7 +1,7 @@
 <?php
 // GET   /v1/admin/announcements  — zoznam oznamov
 // POST  /v1/admin/announcements  — nový oznam
-// PATCH /v1/admin/announcements  — vypni oznam (is_active = false)
+// PATCH /v1/admin/announcements  — prepínače zobrazenia alebo oprava textu { id, body }
 $auth = require_admin();
 $pdo  = db();
 
@@ -67,6 +67,14 @@ if ($method === 'PATCH') {
     if ($maStlpec && array_key_exists('show_dashboard', $body)) {
         $sets[] = 'show_dashboard = ?';
         $params[] = filter_var($body['show_dashboard'], FILTER_VALIDATE_BOOLEAN) ? 'true' : 'false';
+    }
+
+    // Oprava textu (preklep). Iba admin — cely endpoint je za require_admin().
+    if (array_key_exists('body', $body)) {
+        $novy = trim((string)$body['body']);
+        if ($novy === '') json_err('Oznam nesmie byť prázdny', 400);
+        $sets[] = 'body = ?';
+        $params[] = $novy;
     }
 
     // Prazdne telo znamena povodne spravanie: vypni oznam.

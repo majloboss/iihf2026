@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { getAnnouncements, createAnnouncement, updateAnnouncementFlags } from '../../api/admin';
+import { getAnnouncements, createAnnouncement, updateAnnouncementFlags, updateAnnouncementText } from '../../api/admin';
 import styles from './Admin.module.css';
 
 function fmtDate(iso) {
@@ -76,6 +76,26 @@ export default function AdminAnnouncements() {
             setOk('Oznam bol uložený.');
         } catch (e) { setErr(e.message); }
         finally { setUkladam(null); }
+    };
+
+    // Oprava textu existujúceho oznamu — napr. preklep po zverejnení.
+    const [upravujem, setUpravujem] = useState(null);   // id oznamu
+    const [novyText,  setNovyText]  = useState('');
+    const [ukladamText, setUkladamText] = useState(false);
+
+    const zacniUpravu = (a) => { setUpravujem(a.id); setNovyText(a.body); setErr(''); setOk(''); };
+    const zrusUpravu  = () => { setUpravujem(null); setNovyText(''); };
+    const ulozText = async (a) => {
+        const t = novyText.trim();
+        if (!t) { setErr('Oznam nesmie byť prázdny'); return; }
+        setUkladamText(true); setErr(''); setOk('');
+        try {
+            await updateAnnouncementText(a.id, t);
+            setList(prev => prev.map(x => x.id === a.id ? { ...x, body: t } : x));
+            zrusUpravu();
+            setOk('Text oznamu bol opravený.');
+        } catch (e) { setErr(e.message); }
+        finally { setUkladamText(false); }
     };
 
     const naPrehlade = list.filter(a => a.is_active && a.show_dashboard).length;
@@ -171,9 +191,43 @@ export default function AdminAnnouncements() {
                                 </span>
                             </span>
                         </div>
-                        <div style={{ fontSize: '0.88rem', color: '#333', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>
-                            {a.body}
-                        </div>
+                        {upravujem === a.id ? (
+                            <div>
+                                <textarea
+                                    value={novyText}
+                                    onChange={e => setNovyText(e.target.value)}
+                                    rows={Math.min(12, Math.max(3, novyText.split(/\r?\n/).length + 1))}
+                                    autoFocus
+                                    aria-label="Text oznamu"
+                                    style={{
+                                        width: '100%', boxSizing: 'border-box',
+                                        padding: '8px 10px', border: '1px solid #b6d0f5',
+                                        borderRadius: 8, fontSize: '0.88rem', lineHeight: 1.5,
+                                        resize: 'vertical', fontFamily: 'inherit',
+                                    }}
+                                />
+                                <div style={{ marginTop: 6, display: 'flex', gap: 8 }}>
+                                    <button className={styles.btnSmall} onClick={() => ulozText(a)}
+                                            disabled={ukladamText || !novyText.trim() || novyText.trim() === a.body}>
+                                        {ukladamText ? 'Ukladám…' : 'Uložiť text'}
+                                    </button>
+                                    <button className={styles.btnSmall} onClick={zrusUpravu} disabled={ukladamText}
+                                            style={{ background: '#e9ecef', color: '#333' }}>
+                                        Zrušiť
+                                    </button>
+                                </div>
+                            </div>
+                        ) : (
+                            <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start' }}>
+                                <div style={{ flex: 1, fontSize: '0.88rem', color: '#333', whiteSpace: 'pre-wrap', lineHeight: 1.5 }}>
+                                    {a.body}
+                                </div>
+                                <button className={styles.btnSmall} onClick={() => zacniUpravu(a)}
+                                        disabled={upravujem !== null} title="Opraviť text oznamu">
+                                    Upraviť
+                                </button>
+                            </div>
+                        )}
                     </div>
                 ))}
             </div>

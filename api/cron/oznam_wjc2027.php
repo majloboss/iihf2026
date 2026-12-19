@@ -111,8 +111,10 @@ foreach ($hraci as $h) {
 
 // Oznam na Prehlade — raz, podla textu.
 $oznam = "MS v hokeji U20 od 26.12. – " . $TEXT;
-$ex = $pdo->prepare("SELECT id FROM admin.announcements WHERE body = ?");
-$ex->execute([$oznam]);
+// Hlada sa podla zaciatku, nie celeho textu: admin moze v ozname opravit
+// preklep a opakovane spustenie by potom vytvorilo druhy.
+$ex = $pdo->prepare("SELECT id FROM admin.announcements WHERE body LIKE ?");
+$ex->execute(['MS v hokeji U20 od 26.12.%']);
 $oznamId = $ex->fetchColumn();
 if (!$oznamId && $ostro) {
     $autor = (int)$pdo->query("SELECT id FROM admin.users WHERE username = 'Milo'")->fetchColumn() ?: null;
