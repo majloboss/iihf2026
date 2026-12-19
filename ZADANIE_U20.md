@@ -37,6 +37,7 @@ Ako IIHF 2026 — hodnotí sa výsledok **po 60 minútach**.
 - 🟠 Tímy so slovenskými názvami z číselníka `admin.countries` (väzba `country_code`)
 - 🟠 Číselník fáz A, B, REL, QF, SF, BR, F; zápas o zostup má farbu GROUP (nie je v pavúku)
 - 🟠 29 zápasov s časmi v UTC, miestom a odkazom na Flashscore (skupiny); `games_pdf` ako referencia
+- 🟠 Hlavná skupina **Žijeme hokejom U20 2027** (migrácia `089`) — verejná, zakladateľ Milo, ako pri ostatných súťažiach
 - 🔲 Tímy štvrťfinále, semifinále a finále — doplní admin v Zápasoch, keď budú známe
 
 ### Kód
@@ -63,5 +64,5 @@ Ako IIHF 2026 — hodnotí sa výsledok **po 60 minútach**.
 - Zapisuje iba `ls_*`; oficiálny výsledok potvrdzuje admin, ako pri IIHF 2026
 
 ### Nasadenie
-- 🟠 DB-DEV-BET: migrácia 088 spustená (aj 083 cron_heartbeat)
-- 🔲 Produkcia: na pokyn — migrácia 088 na DB-BET
+- 🟠 DB-DEV-BET: migrácie 088 a 089 spustené (aj 083 cron_heartbeat)
+- 🔲 Produkcia: na pokyn — migrácie 088 a 089 na DB-BET
