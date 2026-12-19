@@ -1,4 +1,9 @@
 <?php
+require_once __DIR__ . '/ai_models_fn.php';
+
+// Id sutaze v admin.competitions. Sluzi na dohladanie modelu pre livescore,
+// ktory sa nastavuje per sutaz a den.
+const UCL_COMPETITION_ID = 5;
 // Stiahnutie priebezneho stavu zapasov LM z Flashscore.
 //
 // Rovnaku pracu potrebuje admin tlacidlom aj cron, preto zije mimo endpointu.
@@ -47,12 +52,40 @@ function ucl_livescore_refresh(PDO $pdo, array $games): array {
                 'note' => 'Dnes nie je čo sledovať — žiadny zápas s adresou Flashscore.'];
     }
 
-    $model = defined('OPENROUTER_MODEL') ? OPENROUTER_MODEL : 'minimax/minimax-m3:free';
+    // Model sa berie z ciselnika, nie z konfiguraku: da sa tak menit za behu
+    // cez Sprava/Livescore bez zasahu do suborov na serveri. Konstanta
+    // OPENROUTER_MODEL zostava ako zaloha, kym sa model v DB nenastavi.
+    [$model, $modelRow, $dovod] = ai_model_pre_livescore(UCL_COMPETITION_ID);
+
+    if ($model === null) {
+        return ['updated' => 0, 'watched' => count($watch), 'games' => [],
+                'note' => $dovod];
+    }
+
     $res = livescore_bulk_check(array_keys($watch), $model);
+
+    // Naklady sa zapisu vzdy, aj ked volanie zlyhalo — tokeny sa mohli minut.
+    // Jedno volanie obsluzi viac zapasov, preto je to jeden riadok za volanie
+    // a game_id zostava NULL; konkretne zapasy su v poznamke.
+    // Zoznam zapasov, nie len ich pocet: bez neho sa z logu neda zistit,
+    // kolko stal konkretny zapas.
+    ucl_zapis_naklady($model, $modelRow, $res, $watch, $games);
+
+    // Zlyhanie sa zapocita — po troch za sebou livescore prejde na dalsi
+    // model v poradi, aby pri tom nemusel sediet admin.
+    $prepnutie = ai_po_volani(UCL_COMPETITION_ID, !empty($res['ok']),
+                              $res['error'] ?? null);
+
+    // Po zapise sa skontroluje denny strop: pri 80 % sa prepne na lacnejsi
+    // model, pri 150 % sa livescore pre dany den zastavi.
+    $zasahy = ai_straz_rozpocet(UCL_COMPETITION_ID);
+    if ($prepnutie !== null) $zasahy[] = ['typ' => 'prepnute_po_zlyhani',
+                                          'popis' => $prepnutie];
+
     // Zlyhany model nevadi, ked su zapasy z feedu — skore sa zapise aj tak
     // a chyba sa len ohlasi. Bez zapasov je to skutocne zlyhanie.
     if (!$res['ok'] && empty($res['games'])) {
-        return ['error' => $res['error'] ?? 'neznáma chyba'];
+        return ['error' => $res['error'] ?? 'neznáma chyba', 'rozpocet' => $zasahy];
     }
 
     // Polcasove skore sa prepise len ked ho livescore pozna — inak zostane povodne.
@@ -99,7 +132,9 @@ function ucl_livescore_refresh(PDO $pdo, array $games): array {
         $status = mb_substr(trim($status), 0, 30);
 
         // Ked livescore potvrdi, ze zapas zacal, tipovanie sa uzavrie.
-        $started = !empty($d['started']);
+        // 't'/'f' namiesto PHP boolean: PDO posiela false ako prazdny retazec
+        // a Postgres ho v 'CASE WHEN ?' odmietne s chybou o neplatnom booleane.
+        $started = !empty($d['started']) ? 't' : 'f';
 
         $htHome = is_numeric($d['home_score_halftime'] ?? null) ? (int)$d['home_score_halftime'] : null;
         $htAway = is_numeric($d['away_score_halftime'] ?? null) ? (int)$d['away_score_halftime'] : null;
@@ -158,4 +193,111 @@ function ucl_livescore_due(array $games): bool {
         if ($teraz >= $start - 300 && $teraz <= $start + 3 * 3600) return true;
     }
     return false;
+}
+
+// ------------------------------------------------------------
+// Zapise naklady ostreho volania livescore do admin.livescore_log.
+//
+// Jedno volanie modelu obsluzi vsetky sledovane zapasy naraz, preto vznika
+// jeden riadok s call_type='live' a game_id NULL. Bez tohto zapisu by
+// obrazovka Naklady nemala z coho pocitat.
+// ------------------------------------------------------------
+function ucl_zapis_naklady(string $model, ?array $modelRow, array $res,
+                          array $watch, array $games = []): void {
+    try {
+        $u = $res['usage'] ?? [];
+        $vstup  = $u['prompt_tokens']     ?? null;
+        $vystup = $u['completion_tokens'] ?? null;
+        $spolu  = $u['total_tokens']      ?? null;
+
+        $cena = $modelRow ? ai_cena_volania($modelRow, $vstup, $vystup) : 0.0;
+
+        // Vsetky sledovane zapasy. $watch je flashscore_id => game_id.
+        $vsetky = array_values(array_map('intval', $watch));
+
+        // Z nich tie, ktore v tomto volani naozaj bezali. Zapas pred vykopom
+        // alebo po konci je vo feede tiez, ale hodnotu neprinasa — keby sa
+        // cena delila vsetkymi, vecerny zapas by platil aj za tie ostatne.
+        $bezali = [];
+        foreach ($res['games'] ?? [] as $fsId => $d) {
+            if (!isset($watch[$fsId]) || !is_array($d)) continue;
+            $zacal   = !empty($d['started']);
+            $skoncil = !empty($d['finished']);
+            if ($zacal && !$skoncil) $bezali[] = (int)$watch[$fsId];
+        }
+
+        // Ked nebezal ziadny, cenu nesie cele sledovanie — inak by volanie
+        // zostalo bez majitela a v sucte by chybalo.
+        // Ked nebezal ziadny zapas, live_ids ostava prazdne. Priradenie
+        // vsetkym by znamenalo, ze zapas pred vykopom "sledujeme" — v prehlade
+        // by mu potom pribudali volania aj hodiny predtym, nez sa zacal hrat.
+        $ziadenNebezal = !$bezali;
+
+        // Kratky prehlad toho, co model vratil. Bez neho sa v detaile nedalo
+        // overit, co ktore volanie hlasilo — skore islo rovno do tabulky games.
+        // Vysledky sa uchovavaju kluceny podla game_id, nie ako jeden retazec:
+        // v detaile konkretneho zapasu sa ma zobrazit len on, nie cela odpoved.
+        $vysledky     = [];
+        $vysledkyJson = [];
+        foreach ($res['games'] ?? [] as $fsId => $d) {
+            if (!isset($watch[$fsId]) || !is_array($d)) continue;
+            $h = $d['home_score'] ?? null;
+            $a = $d['away_score'] ?? null;
+            $skore  = is_numeric($h) && is_numeric($a) ? "$h:$a" : '-:-';
+            // Minuta v hranatych zatvorkach: okruhle by v tomto retazci
+            // rozhodili kontrolu vyvazenosti zatvoriek.
+            $minuta = !empty($d['minute']) ? ' [' . (int)$d['minute'] . "']" : '';
+            $popis  = trim(($d['home_team'] ?? '?') . " $skore "
+                           . ($d['away_team'] ?? '?') . $minuta);
+
+            $vysledky[] = $popis;
+            $vysledkyJson[(string)$watch[$fsId]] = [
+                'popis'  => $popis,
+                'skore'  => $skore,
+                'stav'   => $d['status'] ?? null,
+                'minuta' => !empty($d['minute']) ? (int)$d['minute'] : null,
+                'bezi'   => !empty($d['started']) && empty($d['finished']),
+            ];
+        }
+
+        // Preco volanie neprinieslo skore. Model, ktory zlyhal, a zapasy, ktore
+        // este nezacali, nesmu v prehlade vyzerat rovnako.
+        if (empty($res['ok'])) {
+            $stav = 'chyba';
+        } elseif ($ziadenNebezal) {
+            $stav = 'nehra_sa';
+        } else {
+            $stav = 'ok';
+        }
+
+        // Pole pre Postgres sa sklada cez json_encode: hranate zatvorky sa
+        // v dotaze pretypuju na int[], takze netreba rucne skladat literal.
+        $polePg = static fn(array $x) => $x ? json_encode(array_values($x)) : null;
+
+        db()->prepare(
+            "INSERT INTO admin.livescore_log
+                (call_type, provider, competition_id, model,
+                 prompt_tokens, completion_tokens, tokens, cost_usd,
+                 success, error, notes, game_ids, live_ids, vysledky, stav,
+                 vysledky_json)
+             VALUES ('live', 'openrouter', ?, ?, ?, ?, ?, ?, ?, ?, ?,
+                     TRANSLATE(?, '[]', '{}')::int[],
+                     TRANSLATE(?, '[]', '{}')::int[], ?, ?, ?::jsonb)")
+            ->execute([
+                UCL_COMPETITION_ID,
+                mb_substr($model, 0, 100),
+                $vstup, $vystup, $spolu, round($cena, 6),
+                !empty($res['ok']) ? 't' : 'f',
+                isset($res['error']) ? mb_substr((string)$res['error'], 0, 1000) : null,
+                'Sledovaných zápasov: ' . count($vsetky)
+                    . ', prave bežali: ' . count($bezali),
+                $polePg($vsetky), $polePg($bezali),
+                $vysledky ? mb_substr(implode(' · ', $vysledky), 0, 500) : null,
+                $stav,
+                $vysledkyJson ? json_encode($vysledkyJson, JSON_UNESCAPED_UNICODE) : null,
+            ]);
+    } catch (Throwable $e) {
+        // Zlyhany zapis nakladov nesmie zhodit livescore.
+        error_log('ucl_zapis_naklady: ' . $e->getMessage());
+    }
 }

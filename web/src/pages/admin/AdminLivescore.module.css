@@ -1,0 +1,813 @@
+/* Sprava → Livescore. Pisane mobile-first. */
+
+.stranka h1 { margin: 0 0 4px; font-size: 1.3rem; }
+
+/* Sirku urcuje obsah, nie text: tabulky maju vyuzit celu plochu. */
+.stranka { max-width: none; }
+
+.popis {
+  margin: 0 0 16px;
+  color: #6b7280;
+  font-size: .88rem;
+  max-width: 70ch;
+}
+
+/* ---------- zalozky ---------- */
+.zalozky {
+  display: flex;
+  gap: 4px;
+  margin: 12px 0 18px;
+  border-bottom: 1px solid #e3e6ea;
+  overflow-x: auto;
+}
+.zalozky button {
+  flex: 0 0 auto;
+  min-height: 40px;
+  padding: 8px 16px;
+  font: inherit;
+  font-size: .9rem;
+  cursor: pointer;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  color: #6b7280;
+  white-space: nowrap;
+}
+.zalozky button:hover { color: #1a1d21; }
+.zalozky button.aktivna { color: #1f6feb; border-bottom-color: #1f6feb; font-weight: 600; }
+
+/* ---------- sumarizacia ---------- */
+.suhrn {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  margin-bottom: 18px;
+}
+.suhrn > div {
+  padding: 10px 12px;
+  border: 1px solid #e3e6ea;
+  border-radius: 8px;
+  background: #f7f8fa;
+}
+.suhrn span   { display: block; font-size: .75rem; color: #6b7280; }
+.suhrn strong { display: block; margin-top: 2px; font-size: 1.1rem; }
+
+/* ---------- formular ---------- */
+.formular {
+  padding: 14px;
+  margin-bottom: 18px;
+  border: 1px solid #e3e6ea;
+  border-radius: 8px;
+}
+.formular label { display: block; margin-bottom: 12px; }
+.formular label > span {
+  display: block;
+  margin-bottom: 4px;
+  font-size: .8rem;
+  font-weight: 600;
+}
+.formular input, .formular select {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 16px;              /* mensie pismo Safari na iPhone priblizi */
+  border: 1px solid #d5d9de;
+  border-radius: 6px;
+}
+
+.riadok { display: flex; flex-direction: column; gap: 0; }
+
+.tlacidla { display: flex; flex-direction: column; gap: 8px; }
+.hlavne {
+  min-height: 42px;
+  padding: 10px 20px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  border: 0;
+  border-radius: 6px;
+  background: #1f6feb;
+  color: #fff;
+}
+.hlavne:disabled { opacity: .55; cursor: default; }
+.zrusit {
+  min-height: 42px;
+  padding: 10px 16px;
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid #cf222e;
+  border-radius: 6px;
+  background: transparent;
+  color: #cf222e;
+}
+
+@media (min-width: 700px) {
+  .riadok { flex-direction: row; gap: 12px; }
+  .riadok label { flex: 1; }
+  .tlacidla { flex-direction: row; }
+  .hlavne, .zrusit { width: auto; }
+}
+
+/* ---------- panel so vstupom ---------- */
+.panel {
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  border: 1px solid #e3e6ea;
+  border-radius: 8px;
+  background: #f7f8fa;
+}
+.panel h3 { margin: 0 0 8px; font-size: .95rem; }
+
+.udaje { margin: 0 0 8px; }
+.udaje > div { display: flex; gap: 8px; font-size: .85rem; padding: 2px 0; }
+.udaje dt { color: #6b7280; flex: 0 0 80px; }
+.udaje dd { margin: 0; font-weight: 500; }
+
+.panel summary { cursor: pointer; color: #1f6feb; font-size: .85rem; min-height: 32px; }
+.nahlad {
+  max-height: 220px;
+  overflow: auto;
+  margin: 8px 0 0;
+  padding: 10px;
+  border: 1px solid #e3e6ea;
+  border-radius: 6px;
+  background: #fff;
+  font-size: .72rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* ---------- vysledky ---------- */
+.hlavickaVysledkov {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.hlavickaVysledkov h3 { margin: 0; font-size: 1rem; }
+.hlavickaVysledkov span { color: #6b7280; font-size: .82rem; }
+
+.bezi { margin: 0 0 10px; font-size: .8rem; color: #6b7280; }
+.bezi code { font-size: .78rem; }
+
+.karty { list-style: none; margin: 0; padding: 0; }
+.karty > li {
+  margin-bottom: 8px;
+  border: 1px solid #e3e6ea;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.karty > li.ok  { border-left: 3px solid #1a7f37; }
+.karty > li.zle { border-left: 3px solid #cf222e; opacity: .8; }
+
+.karta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border: 0;
+  background: none;
+}
+.znak { flex: 0 0 auto; font-size: 1.2rem; font-weight: 700; }
+.ok .znak  { color: #1a7f37; }
+.zle .znak { color: #cf222e; }
+
+.stred { flex: 1; min-width: 0; }
+.stred code {
+  display: block;
+  font-size: .78rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.znacky { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 3px; }
+.mam   { font-size: .72rem; color: #1a7f37; }
+.nemam { font-size: .72rem; color: #9198a1; }
+
+.cisla {
+  flex: 0 0 auto;
+  text-align: right;
+  font-size: .75rem;
+  color: #6b7280;
+  font-variant-numeric: tabular-nums;
+}
+
+.chybaKarty {
+  margin: 0;
+  padding: 0 12px 10px;
+  font-size: .8rem;
+  color: #cf222e;
+}
+
+.detail {
+  max-height: 300px;
+  overflow: auto;
+  margin: 0;
+  padding: 10px 12px;
+  border-top: 1px solid #e3e6ea;
+  background: #f7f8fa;
+  font-size: .72rem;
+}
+
+.chyba {
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border: 1px solid #cf222e;
+  border-left-width: 3px;
+  border-radius: 6px;
+  background: #fdf0f0;
+  color: #cf222e;
+  font-size: .85rem;
+}
+
+/* ---------- historia a poradie ---------- */
+.historia { margin-top: 18px; }
+.historia summary {
+  cursor: pointer;
+  color: #1f6feb;
+  font-size: .88rem;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+
+.tabulkaObal { overflow-x: auto; margin-top: 8px; }
+.tabulkaObal table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: .8rem;
+  white-space: nowrap;
+}
+.tabulkaObal th {
+  padding: 6px 10px;
+  text-align: left;
+  background: #f7f8fa;
+  border-bottom: 1px solid #e3e6ea;
+}
+.tabulkaObal td { padding: 6px 10px; border-bottom: 1px solid #eef0f2; }
+.cislo { text-align: right; font-variant-numeric: tabular-nums; }
+
+.poradie { margin: 8px 0 0; padding-left: 24px; font-size: .82rem; }
+.poradie li { margin-bottom: 4px; }
+.poradie code { font-size: .78rem; }
+.free   { margin-left: 8px; color: #1a7f37; font-size: .75rem; }
+.cena   { margin-left: 8px; color: #6b7280; font-size: .75rem; }
+.uspech { margin-left: 8px; color: #1f6feb; font-size: .75rem; }
+
+/* ---------- zhoda modelov na vysledku ---------- */
+.zhodaSuhrn {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #f7f8fa;
+  border-left: 3px solid #1f6feb;
+  font-size: .85rem;
+}
+
+/* Skore, ktore model vratil. Farba hovori, ci sa zhoduje s vacsinou —
+   test sam o sebe overuje len to, ci model vratil cisla, nie ci su spravne. */
+.skoreZhoda, .skoreInak, .skoreNeutral {
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: .72rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.skoreZhoda   { color: #1a7f37; background: rgba(26, 127, 55, .12); }
+.skoreInak    { color: #9a6700; background: rgba(154, 103, 0, .14); }
+.skoreNeutral { color: #6b7280; background: rgba(107, 114, 128, .12); }
+
+/* ---------- zalozka Model ---------- */
+.hlaska {
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  border: 1px solid #1a7f37;
+  border-left-width: 3px;
+  border-radius: 6px;
+  background: #f0f9f2;
+  color: #1a7f37;
+  font-size: .85rem;
+}
+
+.sutazBlok {
+  padding: 14px;
+  margin-bottom: 18px;
+  border: 1px solid #e3e6ea;
+  border-radius: 8px;
+}
+.sutazBlok h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-size: 1rem;
+}
+
+.stavZap, .stavVyp {
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: .7rem;
+  font-weight: 700;
+}
+.stavZap { color: #1a7f37; background: rgba(26, 127, 55, .12); }
+.stavVyp { color: #cf222e; background: rgba(207, 34, 46, .1); }
+
+.dovod {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-left: 3px solid #cf222e;
+  background: #fdf0f0;
+  font-size: .82rem;
+  color: #cf222e;
+}
+
+/* Zvyraznenie, ked sa blizi denny strop */
+.varovanie { border-color: #9a6700 !important; background: #fff9e6 !important; }
+.zvyraznene { border-color: #1f6feb !important; background: #eef4ff !important; }
+.pct { font-style: normal; font-size: .8rem; color: #6b7280; font-weight: 400; }
+
+.akcie { margin-top: 14px; }
+.akciaPole { display: block; margin-bottom: 10px; }
+.akciaPole > span {
+  display: block;
+  margin-bottom: 4px;
+  font-size: .8rem;
+  font-weight: 600;
+}
+.akciaPole select {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid #d5d9de;
+  border-radius: 6px;
+}
+
+.vedlajsie {
+  min-height: 42px;
+  padding: 10px 16px;
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid #d5d9de;
+  border-radius: 6px;
+  background: #fff;
+  color: #1a1d21;
+}
+.vedlajsie:hover:not(:disabled) { border-color: #1f6feb; color: #1f6feb; }
+.vedlajsie:disabled { opacity: .55; cursor: default; }
+
+/* ---------- zalozka Naklady: graf po dnoch ---------- */
+.graf { margin-bottom: 18px; }
+.graf h3 { margin: 0 0 8px; font-size: .95rem; }
+.graf ul { list-style: none; margin: 0; padding: 0; }
+.graf li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 3px 0;
+  font-size: .78rem;
+}
+.grafDen  { flex: 0 0 46px; color: #6b7280; }
+.grafPruh {
+  flex: 1;
+  height: 14px;
+  background: #eef0f2;
+  border-radius: 3px;
+  overflow: hidden;
+}
+.grafPruh > span {
+  display: block;
+  height: 100%;
+  background: #1f6feb;
+  border-radius: 3px;
+  min-width: 2px;
+}
+.grafCena {
+  flex: 0 0 auto;
+  font-variant-numeric: tabular-nums;
+  color: #1a1d21;
+}
+.grafCena em { font-style: normal; color: #9198a1; }
+
+.riadokZle td { color: #9198a1; }
+
+/* ---------- zarovnanie tabuliek ----------
+   Cisla vpravo a s rovnakou sirkou cislic, aby sa stlpce nerozchadzali.
+   Prvy stlpec (zapas, model) berie zvysok sirky. */
+.tabulka { table-layout: auto; }
+
+.tabulka th, .tabulka td { padding: 6px 12px; vertical-align: middle; }
+
+/* Cisla: pevna sirka a zarovnanie vpravo */
+.tabulka th.cislo, .tabulka td.cislo {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  width: 1%;                 /* stlpec sa zmrsti na obsah */
+}
+
+/* Nazov zapasu a modelu — zvysok sirky, dlhe nazvy sa orezu */
+.bunkaZapas, .bunkaModel {
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bunkaModel code { font-size: .76rem; }
+.bunkaCas { white-space: nowrap; color: #6b7280; width: 1%; }
+
+.odkaz {
+  margin-left: 6px;
+  color: #1f6feb;
+  text-decoration: none;
+  font-size: .8rem;
+}
+.odkaz:hover { text-decoration: underline; }
+
+/* Upozornenie, ked modely vratili rozne timy — priznak halucinacie */
+.varovanieTimy {
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: .7rem;
+  font-weight: 600;
+  color: #9a6700;
+  background: rgba(154, 103, 0, .14);
+  white-space: nowrap;
+}
+
+/* ---------- rozpad zhody na skore ---------- */
+.zhodaSuhrn p { margin: 0; }
+.slabaZhoda { color: #9a6700; font-weight: 600; }
+
+.rozpad {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: .78rem;
+}
+.rozpad li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 2px 0;
+  color: #6b7280;
+}
+.rozpad li strong {
+  flex: 0 0 42px;
+  font-variant-numeric: tabular-nums;
+}
+.rozpad li span { flex: 0 0 32px; }
+.rozpad li em {
+  font-style: normal;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rozpadVitaz { color: #1a7f37 !important; font-weight: 600; }
+
+.halucinacie {
+  margin: 8px 0 0 !important;
+  padding: 6px 10px;
+  border-radius: 4px;
+  background: rgba(207, 34, 46, .08);
+  color: #cf222e;
+  font-size: .78rem;
+}
+
+.zleCislo { color: #cf222e; font-weight: 700; }
+
+/* ---------- ciselnik modelov ---------- */
+.triedic { cursor: pointer; user-select: none; white-space: nowrap; }
+.triedic:hover { background: #24497f !important; }
+
+/* Filtre v jednom riadku: hladanie berie zvysok sirky, prepinace a pocet
+   sa zmrstia na obsah. Na uzkom displeji sa zalomia pod seba. */
+.filtreRiadok {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  border: 1px solid #e3e6ea;
+  border-radius: 8px;
+  background: #f7f8fa;
+}
+.hladanie {
+  flex: 1 1 220px;
+  min-width: 0;
+  min-height: 36px;
+  padding: 6px 10px;
+  font: inherit;
+  font-size: 16px;          /* mensie pismo Safari na iPhone priblizi */
+  border: 1px solid #d5d9de;
+  border-radius: 6px;
+}
+.popisJeden {
+  margin: 0 0 12px;
+  color: #6b7280;
+  font-size: .85rem;
+  max-width: none;      /* na rozdiel od .popis sa nezuzuje, text ide na riadok */
+}
+
+.prepinac {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: .85rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.prepinac input {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  accent-color: #1f6feb;
+}
+.pocet { margin-left: auto; font-size: .8rem; color: #6b7280; }
+
+/* Sutaz, ktoru ma admin prave vybranu */
+.aktivnaSutaz {
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: .7rem;
+  font-weight: 700;
+  color: #1f6feb;
+  background: rgba(31, 111, 235, .12);
+}
+
+/* Zapnute, ale bez vybraneho modelu — nie je to chyba, len caka na vyber */
+.stavCaka {
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-size: .7rem;
+  font-weight: 700;
+  color: #9a6700;
+  background: rgba(154, 103, 0, .14);
+}
+.caka {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-left: 3px solid #9a6700;
+  background: #fff9e6;
+  font-size: .82rem;
+  color: #7a5c00;
+}
+.napoveda {
+  display: block;
+  margin-top: 2px;
+  font-style: normal;
+  font-weight: 400;
+  font-size: .75rem;
+  color: #9198a1;
+}
+
+/* ---------- akcie v riadku ----------
+   Vyber modelu a tlacidla vedla seba; na uzkom displeji sa zalomia. */
+.akcieRiadok {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+/* Strop sa upravuje priamo v poli, nie cez vyskakovacie okno */
+.stropPole { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.stropPole > span { font-size: .78rem; font-weight: 600; color: #6b7280; }
+.stropPole input {
+  width: 110px;
+  min-height: 40px;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 16px;
+  border: 1px solid #d5d9de;
+  border-radius: 6px;
+}
+
+/* Skutocne hodnoty z odpovede modelu — timy, cast hry, minuta.
+   Zaskrtavatko 'OK' nestacilo: nebolo z neho vidiet, CO model vytiahol. */
+.timy {
+  font-size: .74rem;
+  color: #1a1d21;
+  font-weight: 600;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hodnota {
+  padding: 0 6px;
+  border-radius: 8px;
+  font-size: .72rem;
+  color: #1a1d21;
+  background: #eef0f2;
+  white-space: nowrap;
+}
+
+/* Testovacie volania sa v prehlade nakladov odlisia stitkom */
+.stitokTest {
+  padding: 1px 7px;
+  border-radius: 8px;
+  font-size: .68rem;
+  font-weight: 700;
+  color: #6b7280;
+  background: #eef0f2;
+}
+
+/* Odhad casu pri dlhsom teste — aby bolo jasne, ze okno treba nechat otvorene */
+.odhad {
+  align-self: center;
+  font-size: .8rem;
+  color: #9a6700;
+}
+
+/* Pocet uspesnych kol pri modeli — 7/10 hovori viac nez samotne ✓ */
+.kola {
+  display: block;
+  font-style: normal;
+  font-size: .62rem;
+  font-weight: 600;
+  color: #6b7280;
+  line-height: 1;
+  margin-top: 2px;
+}
+
+/* ---------- vyber skupin modelov ---------- */
+.davky {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border: 1px solid #e3e6ea;
+  border-radius: 8px;
+}
+.davky legend {
+  padding: 0 6px;
+  font-size: .8rem;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.davkaPolozka {
+  display: flex !important;
+  align-items: center;
+  gap: 8px;
+  margin: 0 !important;
+  padding: 4px 0;
+  font-size: .88rem;
+  cursor: pointer;
+}
+.davkaPolozka input {
+  width: 16px !important;
+  height: 16px;
+  min-height: 0 !important;
+  margin: 0;
+  accent-color: #1f6feb;
+}
+.davkaPolozka span { flex: 1; }
+.davkaPolozka em {
+  font-style: normal;
+  font-size: .78rem;
+  color: #9198a1;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 700px) {
+  /* Na sirsom displeji dve polozky vedla seba — zoznam je kratsi. */
+  .davky {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 20px;
+  }
+  .davky legend { grid-column: 1 / -1; }
+}
+
+/* ---- Poradie nahradnych modelov ---- */
+
+.poradie {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid #ebedf0;
+}
+.poradie h4 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: .95rem;
+}
+.prepnute {
+  font-style: normal;
+  font-size: .72rem;
+  padding: 1px 7px;
+  border-radius: 10px;
+  background: #fff4e5;
+  color: #9a5b00;
+}
+.poradiePopis {
+  margin: 0 0 8px;
+  font-size: .78rem;
+  color: #6b7280;
+}
+
+.poradieZoznam {
+  margin: 0 0 10px;
+  padding-left: 22px;
+}
+.poradieZoznam li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  min-height: 30px;
+}
+.poradieZoznam code {
+  font-size: .8rem;
+  word-break: break-all;
+}
+/* Prave beziaci model — aby bolo na prvy pohlad vidno, kde v zozname sme */
+.poradieBezi code { font-weight: 600; }
+
+.cenaStitok {
+  font-size: .7rem;
+  padding: 1px 6px;
+  border-radius: 10px;
+  background: #eef0f2;
+  color: #57606a;
+  white-space: nowrap;
+}
+
+/* Tlacidla vpravo, aby sa nemiesali s nazvom modelu */
+.poradieTlacidla {
+  margin-left: auto;
+  display: flex;
+  gap: 4px;
+}
+.poradieTlacidla button {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  font-size: .85rem;
+  line-height: 1;
+  cursor: pointer;
+  border: 1px solid #d5d9de;
+  border-radius: 5px;
+  background: #fff;
+  color: #1a1d21;
+}
+.poradieTlacidla button:hover:not(:disabled) { background: #f4f5f7; }
+.poradieTlacidla button:disabled { opacity: .35; cursor: default; }
+
+/* ---- Rozbalenie volani pod riadkom nakladov ---- */
+
+.riadokKlik { cursor: pointer; }
+.riadokKlik:hover { background: #f6f8fa; }
+
+.sipka {
+  display: inline-block;
+  width: 12px;
+  color: #6b7280;
+  font-size: .8rem;
+}
+
+/* Detail su riadky TEJ ISTEJ tabulky, nie vnorena tabulka: vnorena ma vlastne
+   sirky stlpcov, takze cisla pod sebou nesedeli. */
+.detailRiadok > td {
+  background: #f9fafb;
+  font-size: .78rem;
+  padding-top: 3px;
+  padding-bottom: 3px;
+  color: #57606a;
+}
+/* Zahlbenie prveho stlpca, aby bolo vidno, ze riadok patri pod zapas */
+.detailRiadok > td:first-child {
+  border-left: 3px solid #d5d9de;
+}
+
+.detailStav > td {
+  background: #f9fafb;
+  font-size: .78rem;
+  color: #6b7280;
+  padding: 8px 14px;
+}
+
+.okZnak { color: #1a7f37; }
+
+/* ---- Stav volania ----
+   Volanie bez skore nemusi byt chyba: zapasy pred vykopom su vo feede tiez.
+   Zlyhanie modelu preto vyzera inak nez pokojne "este sa nehra". */
+
+.stavOk    { color: #1a7f37; }
+.stavNehra { color: #6b7280; }
+.stavCiast { color: #9a5b00; }
+.stavChyba { color: #cf222e; font-weight: 600; }
