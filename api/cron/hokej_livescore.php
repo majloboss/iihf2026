@@ -12,6 +12,12 @@ require_once __DIR__ . '/../helpers/hokej.php';
 require_once __DIR__ . '/../helpers/hokej_livescore_fn.php';
 require_once __DIR__ . '/../helpers/cron_heartbeat.php';
 
+// Cez web iba s tokenom — run.php ho dostava v URL, takze vkladany skript ho vidi tiez.
+if (PHP_SAPI !== 'cli' && (!defined('CRON_SECRET') || ($_GET['token'] ?? '') !== CRON_SECRET)) {
+    http_response_code(403);
+    exit('Forbidden');
+}
+
 $hlPdo = db();
 foreach (hokej_vsetky_sutaze($hlPdo) as $hlSutaz) {
     if ($hlSutaz['slug'] === 'iihf2026') continue;
