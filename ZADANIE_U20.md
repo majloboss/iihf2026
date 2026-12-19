@@ -49,6 +49,12 @@ Ako IIHF 2026 — hodnotí sa výsledok **po 60 minútach**.
 - 🟠 Notifikácie: všetky hokejové súťaže, dedup s predponou `wjc2027_`, slovenské názvy tímov;
   opravené oznámenie o výsledku (čítalo neexistujúce stĺpce `home_score_tip`)
 
+### Logo a menu
+- 🟠 Logo turnaja `web/public/logos/tournament_logo_wjc2027.png` (oficiálne, z Wikipédie —
+  iihf.com je za ochranou proti robotom); zobrazuje sa v hlavičke, v profile (Súťaže) aj v menu
+- 🟠 Prepínač súťaží v bočnom menu (používateľ aj admin) je zoznam s logami turnajov
+  (`components/CompetitionMenu.jsx`) namiesto `<select>` bez obrázkov
+
 ### Livescore
 - 🟠 Flashscore hokejový feed `f_4_{0,-1}_3_en_1` — bez AI modelu, priamo z polí
   (`api/helpers/hokej_livescore_fn.php`); riadny čas = súčet tretín, konečný stav pri OT/SO
