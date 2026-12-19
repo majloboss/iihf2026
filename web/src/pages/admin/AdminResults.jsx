@@ -338,7 +338,14 @@ export default function AdminResults() {
 
     useEffect(() => {
         getGames()
-            .then(data => { setGames(data); setLoading(false); })
+            .then(data => {
+                setGames(data);
+                // Dnešok, ak sa v ten deň hrá; inak najbližší hrací deň; po turnaji všetko.
+                const dnes = dayKey(new Date().toISOString());
+                const dni  = [...new Set(data.map(g => dayKey(g.starts_at)))].sort();
+                setSelectedDay(dni.includes(dnes) ? dnes : (dni.find(d => d > dnes) ?? null));
+                setLoading(false);
+            })
             .catch(e   => { setError(e.message); setLoading(false); });
     }, []);
 

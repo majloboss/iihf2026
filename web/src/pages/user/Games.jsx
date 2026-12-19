@@ -191,11 +191,22 @@ export default function Games() {
     const todayCalBtn  = useRef(null);
 
     useEffect(() => {
+        if (!competitionId) return;
+        let zive = true;
+        setLoading(true);
         const load = (initial) => getGames()
             .then(data => {
+                if (!zive) return;
                 setGames(data);
                 if (initial) {
                     setLoading(false);
+                    // Predvolený deň: dnešok, ak sa v ten deň hrá; inak najbližší
+                    // hrací deň; po turnaji všetky dni. Predtým bol natvrdo dnešok,
+                    // takže pred turnajom (MS U20 2027 otvorené 19. 12.) obrazovka
+                    // neukázala nič, kým sa neklikol dátum.
+                    const dnes = dayKey(new Date().toISOString());
+                    const dni  = [...new Set(data.map(g => dayKey(g.starts_at)))].sort();
+                    setSelectedDay(dni.includes(dnes) ? dnes : (dni.find(d => d > dnes) ?? null));
                     // Po otvorení sa predvolí prebiehajúce alebo najbližšie
                     // vyraďovacie kolo — v skupinovej fáze zostáva „všetko".
                     const jePlayoff = g => g.phase_color && g.phase_color !== 'GROUP';
@@ -206,11 +217,13 @@ export default function Games() {
                     if (next && jePlayoff(next)) setPhase(next.match_stat_code);
                 }
             })
-            .catch(e => { if (initial) { setError(e.message || 'Chyba API'); setLoading(false); } });
+            .catch(e => { if (zive && initial) { setError(e.message || 'Chyba API'); setLoading(false); } });
         load(true);
         const iv = setInterval(() => load(false), 30000);
-        return () => clearInterval(iv);
-    }, []);
+        // Pri prepnutí súťaže (IIHF 2026 ↔ MS U20) zostáva tá istá obrazovka,
+        // preto sa zápasy načítajú nanovo a odpoveď starej súťaže sa zahodí.
+        return () => { zive = false; clearInterval(iv); };
+    }, [competitionId]);
 
     // Auto-scroll calendar to today
     useEffect(() => {

@@ -55,45 +55,48 @@ function PrivateAdminRoute({ children }) {
     return children;
 }
 
+// Hokejové obrazovky slúžia viacerým súťažiam (IIHF 2026, MS U20 2027). Pri
+// prepnutí medzi nimi by zostali tie isté komponenty so zápasmi a filtrami
+// starej súťaže — `key` podľa súťaže ich vytvorí nanovo.
 function DashboardRouter() {
     const { activeCompetition, loading } = useCompetition();
     if (loading) return <NacitavamSutaz />;
     if (activeCompetition?.slug === 'ucl2026') return <UclDashboard />;
-    return activeCompetition?.slug === 'fifa2026' ? <FifaDashboard /> : <Dashboard />;
+    return activeCompetition?.slug === 'fifa2026' ? <FifaDashboard /> : <Dashboard key={activeCompetition?.id} />;
 }
 
 function GamesRouter() {
     const { activeCompetition, loading } = useCompetition();
     if (loading) return <NacitavamSutaz />;
     if (activeCompetition?.slug === 'ucl2026') return <UclGames />;
-    return activeCompetition?.slug === 'fifa2026' ? <FifaGames /> : <Games />;
+    return activeCompetition?.slug === 'fifa2026' ? <FifaGames /> : <Games key={activeCompetition?.id} />;
 }
 
 function AdminResultsRouter() {
     const { activeCompetition, loading } = useCompetition();
     if (loading) return <NacitavamSutaz />;
     if (activeCompetition?.slug === 'ucl2026') return <UclAdminResults />;
-    return activeCompetition?.slug === 'fifa2026' ? <FifaAdminResults /> : <AdminResults />;
+    return activeCompetition?.slug === 'fifa2026' ? <FifaAdminResults /> : <AdminResults key={activeCompetition?.id} />;
 }
 
 function AdminGamesRouter() {
     const { activeCompetition, loading } = useCompetition();
     if (loading) return <NacitavamSutaz />;
     if (activeCompetition?.slug === 'ucl2026') return <UclAdminGames />;
-    return activeCompetition?.slug === 'fifa2026' ? <FifaAdminGames /> : <AdminGames />;
+    return activeCompetition?.slug === 'fifa2026' ? <FifaAdminGames /> : <AdminGames key={activeCompetition?.id} />;
 }
 
 function TabulkyRouter() {
     const { activeCompetition, loading } = useCompetition();
     if (loading) return <NacitavamSutaz />;
-    return activeCompetition?.slug === 'ucl2026' ? <UclStandings /> : <GroupStandings />;
+    return activeCompetition?.slug === 'ucl2026' ? <UclStandings /> : <GroupStandings key={activeCompetition?.id} />;
 }
 
 function AdminGroupStandingsRouter() {
     const { activeCompetition, loading } = useCompetition();
     if (loading) return <NacitavamSutaz />;
     if (activeCompetition?.slug === 'ucl2026') return <UclAdminStandings />;
-    return activeCompetition?.slug === 'fifa2026' ? <FifaAdminGroupStandings /> : <AdminGroupStandings />;
+    return activeCompetition?.slug === 'fifa2026' ? <FifaAdminGroupStandings /> : <AdminGroupStandings key={activeCompetition?.id} />;
 }
 
 // Kým sa nevie, ktorá súťaž je aktívna, nesmie sa vykresliť žiadna z nich:
