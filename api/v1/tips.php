@@ -3,12 +3,15 @@
 // POST /v1/tips           - zadaj/uprav tip { game_id, tip1, tip2 }
 $auth = require_auth();
 $pdo  = db();
+// Schema hokejovej sutaze (IIHF 2026, MS U20 2027, ...) — pozri helpers/hokej.php
+$H = hokej_sutaz($pdo, (int)$auth['user_id']);
+$S = $H['schema'];
 
 if ($method === 'GET') {
     $stmt = $pdo->prepare("
         SELECT t.*, g.game_number, g.phase, g.team1, g.team2, g.starts_at, g.score1, g.score2, g.status
-        FROM iihf2026.tips t
-        JOIN iihf2026.games g ON g.id = t.game_id
+        FROM {$S}.tips t
+        JOIN {$S}.games g ON g.id = t.game_id
         WHERE t.user_id = :uid
         ORDER BY g.starts_at, g.game_number
     ");
@@ -30,7 +33,7 @@ if ($method === 'POST') {
     $tip2 = (int)$tip2;
 
     // Skontroluj či zápas existuje a či nie je uzavretý (5 min pred začiatkom)
-    $stmt = $pdo->prepare("SELECT id, starts_at, status FROM iihf2026.games WHERE id = ?");
+    $stmt = $pdo->prepare("SELECT id, starts_at, status FROM {$S}.games WHERE id = ?");
     $stmt->execute([$game_id]);
     $game = $stmt->fetch();
     if (!$game) json_error('Zápas neexistuje', 404);
@@ -40,7 +43,7 @@ if ($method === 'POST') {
     if (new DateTime() > $deadline) json_error('Tipovanie uzavreté (menej ako 5 min do začiatku)', 409);
 
     $stmt = $pdo->prepare("
-        INSERT INTO iihf2026.tips (user_id, game_id, tip1, tip2, updated_at)
+        INSERT INTO {$S}.tips (user_id, game_id, tip1, tip2, updated_at)
         VALUES (:uid, :gid, :t1, :t2, NOW())
         ON CONFLICT (user_id, game_id) DO UPDATE
         SET tip1 = EXCLUDED.tip1, tip2 = EXCLUDED.tip2, updated_at = NOW()

@@ -51,10 +51,12 @@ foreach ($comps as $c) {
             FROM fifa2026.games
         ")->fetch();
     } else {
+        // Hokej: IIHF 2026, MS U20 2027, ... — kazda sutaz vo vlastnej scheme
+        $hs  = hokej_schema_slug($slug);
         $row = $pdo->query("
             SELECT COUNT(*) AS total,
                    COUNT(CASE WHEN status = 'finished' THEN 1 END) AS done
-            FROM iihf2026.games
+            FROM {$hs}.games
         ")->fetch();
     }
     $total = (int)$row['total'];
@@ -72,7 +74,7 @@ foreach ($comps as $c) {
         $tipsJoin = "LEFT JOIN fifa2026.tips t ON t.user_id = u.id AND t.points_earned IS NOT NULL";
         $ptsCol   = "t.points_earned";
     } else {
-        $tipsJoin = "LEFT JOIN iihf2026.tips t ON t.user_id = u.id AND t.points IS NOT NULL";
+        $tipsJoin = "LEFT JOIN {$hs}.tips t ON t.user_id = u.id AND t.points IS NOT NULL";
         $ptsCol   = "t.points";
     }
 

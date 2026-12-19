@@ -4,8 +4,8 @@ import { updateGame, getAdminGameTips, recalcPoints } from '../../api/admin';
 import gStyles from '../user/Games.module.css';
 import styles from './AdminResults.module.css';
 
-const PHASE_LABEL = { A: 'Skupina A', B: 'Skupina B', QF: 'Štvrťfinále', SF: 'Semifinále', BRONZE: 'O bronz', GOLD: 'Finále' };
-const PHASE_BTN   = { all: 'ALL', A: 'A', B: 'B', QF: 'QF', SF: 'SF', BRONZE: 'BR', GOLD: 'F' };
+const PHASE_LABEL = { A: 'Skupina A', B: 'Skupina B', REL: 'O zostup', QF: 'Štvrťfinále', SF: 'Semifinále', BRONZE: 'O bronz', GOLD: 'Finále' };
+const PHASE_BTN   = { all: 'ALL', A: 'A', B: 'B', REL: 'REL', QF: 'QF', SF: 'SF', BRONZE: 'BR', GOLD: 'F' };
 const FLAG_URL    = code => `/flags/team_flag_${code?.toLowerCase()}.png`;
 const isLsLive    = ls => ls && ls !== 'NS' && ls !== 'FT';
 const calcLivePoints = (t1, t2, g) => {
@@ -312,7 +312,8 @@ function ResultCard({ game: initGame }) {
     );
 }
 
-const PHASES = ['all', 'A', 'B', 'QF', 'SF', 'BRONZE', 'GOLD'];
+// REL (zápas o zostup) má iba MS U20 — tlačidlo sa ukáže, len ak taký zápas je.
+const PHASES = ['all', 'A', 'B', 'REL', 'QF', 'SF', 'BRONZE', 'GOLD'];
 
 export default function AdminResults() {
     const [games,        setGames]        = useState([]);
@@ -385,7 +386,7 @@ export default function AdminResults() {
             <div className={gStyles.topBar}>
                 <h2>Výsledky</h2>
                 <div className={gStyles.filters}>
-                    {PHASES.map(p => (
+                    {PHASES.filter(p => p !== 'REL' || games.some(g => g.phase === 'REL')).map(p => (
                         <button key={p}
                             onClick={() => setPhase(p)}
                             className={phaseBtnClass(p)}>

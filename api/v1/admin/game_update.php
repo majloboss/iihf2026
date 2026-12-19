@@ -1,14 +1,19 @@
 <?php
 // POST /v1/admin/game-update
-require_admin();
+$auth = require_admin();
 if ($method !== 'POST') json_error('Method not allowed', 405);
 
 $body    = json_decode(file_get_contents('php://input'), true);
 $game_id = (int)($body['game_id'] ?? 0);
 if (!$game_id) json_error('Chýba game_id', 400);
 
-$allowed_teams = ['FIN','GER','USA','SUI','GBR','AUT','HUN','LAT',
-                  'CAN','SWE','CZE','DEN','SVK','NOR','ITA','SLO'];
+$pdo = db();
+// Schema hokejovej sutaze (IIHF 2026, MS U20 2027, ...) — pozri helpers/hokej.php
+$H = hokej_sutaz($pdo, (int)$auth['user_id']);
+$S = $H['schema'];
+
+// Povolene timy su timy danej sutaze — predtym zoznam IIHF 2026 natvrdo.
+$allowed_teams = $pdo->query("SELECT code FROM {$S}.teams")->fetchAll(PDO::FETCH_COLUMN);
 
 $sets   = [];
 $params = [':id' => $game_id];
@@ -75,12 +80,10 @@ if ($has_fs_url) {
     $params[':flashscore_url'] = trim($body['flashscore_url']) ?: null;
 }
 
-$pdo = db();
-
 // Faza z ciselnika. Stlpec pridava migracia 075 — kym nebezi, hodnota sa
 // ticho ignoruje, aby obrazovka fungovala aj pred nou.
 if (array_key_exists('phase_id', $body)
-    && stlpec_existuje($pdo, 'iihf2026', 'games', 'phase_id')) {
+    && stlpec_existuje($pdo, $S, 'games', 'phase_id')) {
     $phaseId = $body['phase_id'] === null || $body['phase_id'] === ''
         ? null : (int)$body['phase_id'];
 
@@ -89,7 +92,7 @@ if (array_key_exists('phase_id', $body)
         $ov = $pdo->prepare('SELECT 1 FROM admin.competition_phases p
                                JOIN admin.competitions k ON k.id = p.competition_id
                               WHERE p.id = ? AND k.slug = ?');
-        $ov->execute([$phaseId, 'iihf2026']);
+        $ov->execute([$phaseId, $H['slug']]);
         if (!$ov->fetchColumn()) json_error('Neplatná fáza pre túto súťaž', 400);
     }
     $sets[] = 'phase_id = :phase_id';
@@ -101,14 +104,14 @@ if (empty($sets)) json_error('Nič na uloženie', 400);
 $sets[] = 'updated_at = NOW()';
 
 try {
-    $pdo->prepare('UPDATE iihf2026.games SET ' . implode(', ', $sets) . ' WHERE id = :id')
+    $pdo->prepare("UPDATE {$S}.games SET " . implode(', ', $sets) . ' WHERE id = :id')
         ->execute($params);
 } catch (PDOException $e) {
     // Ak zlyhalo kvoli flashscore_url (run_014 nespusteny), skus bez neho
     if ($has_fs_url && str_contains($e->getMessage(), 'flashscore_url')) {
         $sets   = array_filter($sets, fn($s) => !str_contains($s, 'flashscore_url'));
         unset($params[':flashscore_url']);
-        $pdo->prepare('UPDATE iihf2026.games SET ' . implode(', ', $sets) . ' WHERE id = :id')
+        $pdo->prepare("UPDATE {$S}.games SET " . implode(', ', $sets) . ' WHERE id = :id')
             ->execute($params);
     } else {
         throw $e;
@@ -118,13 +121,13 @@ try {
 // Sync flashscore_url do games_pdf
 if ($has_fs_url) {
     try {
-        $pdo->prepare("UPDATE iihf2026.games_pdf SET flashscore_url = :url WHERE game_number = (SELECT game_number FROM iihf2026.games WHERE id = :id)")
+        $pdo->prepare("UPDATE {$S}.games_pdf SET flashscore_url = :url WHERE game_number = (SELECT game_number FROM {$S}.games WHERE id = :id)")
             ->execute([':url' => $params[':flashscore_url'], ':id' => $game_id]);
     } catch (PDOException $e) { /* games_pdf este neexistuje (run_016 nespusteny) */ }
 }
 
 // Po každom uložení skontroluj aktuálny stav v DB a prepočítaj body ak je finished + skóre
-$stmt = $pdo->prepare("SELECT phase, status, score1, score2 FROM iihf2026.games WHERE id = ?");
+$stmt = $pdo->prepare("SELECT phase, status, score1, score2 FROM {$S}.games WHERE id = ?");
 $stmt->execute([$game_id]);
 $game = $stmt->fetch();
 
@@ -133,7 +136,7 @@ if ($game && $game['status'] === 'finished' && $game['score1'] !== null && $game
     $s2 = (int)$game['score2'];
     $is_playoff = in_array($game['phase'], ['QF', 'SF', 'BRONZE', 'GOLD']);
 
-    $sc = $pdo->prepare("SELECT pts_winner, pts_goals1, pts_goals2, pts_exact FROM iihf2026.scoring_config WHERE phase = ?");
+    $sc = $pdo->prepare("SELECT pts_winner, pts_goals1, pts_goals2, pts_exact FROM {$S}.scoring_config WHERE phase = ?");
     $sc->execute([$game['phase']]);
     $cfg = $sc->fetch() ?: ['pts_winner' => ($is_playoff ? 5 : 3), 'pts_goals1' => 1, 'pts_goals2' => 1, 'pts_exact' => 0];
     $winner_pts = (int)$cfg['pts_winner'];
@@ -143,9 +146,9 @@ if ($game && $game['status'] === 'finished' && $game['score1'] !== null && $game
 
     $real_winner = $s1 > $s2 ? 1 : ($s1 < $s2 ? -1 : 0);
 
-    $tips = $pdo->prepare("SELECT id, tip1, tip2 FROM iihf2026.tips WHERE game_id = ?");
+    $tips = $pdo->prepare("SELECT id, tip1, tip2 FROM {$S}.tips WHERE game_id = ?");
     $tips->execute([$game_id]);
-    $upd = $pdo->prepare("UPDATE iihf2026.tips SET points = ? WHERE id = ?");
+    $upd = $pdo->prepare("UPDATE {$S}.tips SET points = ? WHERE id = ?");
 
     foreach ($tips->fetchAll() as $t) {
         $t1 = (int)$t['tip1'];

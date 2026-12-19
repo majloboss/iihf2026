@@ -160,7 +160,7 @@ export default function Bracket({ competitionId }) {
     );
     const dvojzapasy = slug === 'ucl2026';
     // Hokej sa rozhoduje nájazdmi, futbal penaltami.
-    const rozstrel = slug === 'iihf2026' ? 'nájazdy' : 'penalty';
+    const rozstrel = ['iihf2026', 'wjc2027'].includes(slug) ? 'nájazdy' : 'penalty';
 
     return (
         <div>

@@ -1,14 +1,17 @@
 <?php
 // GET /v1/group-standings — tabuľky skupín A a B
-require_auth();
+$auth = require_auth();
 $pdo = db();
+// Schema hokejovej sutaze (IIHF 2026, MS U20 2027, ...) — pozri helpers/hokej.php
+$H = hokej_sutaz($pdo, (int)$auth['user_id']);
+$S = $H['schema'];
 
 // Helper: live computation for given phases
-function computeLive(PDO $pdo, array $phases): array {
+function computeLive(PDO $pdo, array $phases, string $S): array {
     $all_rows = $pdo->query("
-        SELECT phase, team1 AS team FROM iihf2026.games WHERE phase IN ('A','B') AND team1 IS NOT NULL
+        SELECT phase, team1 AS team FROM {$S}.games WHERE phase IN ('A','B') AND team1 IS NOT NULL
         UNION
-        SELECT phase, team2 FROM iihf2026.games WHERE phase IN ('A','B') AND team2 IS NOT NULL
+        SELECT phase, team2 FROM {$S}.games WHERE phase IN ('A','B') AND team2 IS NOT NULL
     ")->fetchAll();
 
     $groups = ['A' => [], 'B' => []];
@@ -18,7 +21,7 @@ function computeLive(PDO $pdo, array $phases): array {
 
     $games = $pdo->query("
         SELECT phase, team1, team2, score1, score2, final1, final2
-        FROM iihf2026.games
+        FROM {$S}.games
         WHERE phase IN ('A','B') AND status='finished' AND score1 IS NOT NULL
     ")->fetchAll();
 
@@ -64,7 +67,7 @@ function computeLive(PDO $pdo, array $phases): array {
 }
 
 // Stored data (finalized or synced phases)
-$stored = $pdo->query("SELECT * FROM iihf2026.group_standings ORDER BY phase, rank")->fetchAll();
+$stored = $pdo->query("SELECT * FROM {$S}.group_standings ORDER BY phase, rank")->fetchAll();
 
 $result = ['A' => [], 'B' => []];
 $storedPhases = [];
@@ -88,7 +91,7 @@ foreach ($stored as $r) {
 // Pre fázy bez uložených dát vypočítaj live
 $livePhasesNeeded = array_values(array_filter(['A', 'B'], fn($ph) => !isset($storedPhases[$ph])));
 if (!empty($livePhasesNeeded)) {
-    $live = computeLive($pdo, $livePhasesNeeded);
+    $live = computeLive($pdo, $livePhasesNeeded, $S);
     foreach ($livePhasesNeeded as $ph) {
         $result[$ph] = $live[$ph];
     }

@@ -58,6 +58,8 @@ if ($slug === 'ucl2026') {
     ");
     $stmt->execute([':uid' => $target_uid]);
 } else {
+    // Hokej: IIHF 2026, MS U20 2027, ... — kazda sutaz vo vlastnej scheme
+    $hs   = hokej_schema_slug($slug);
     $stmt = $pdo->prepare("
         SELECT
             g.id           AS game_id,
@@ -71,8 +73,8 @@ if ($slug === 'ucl2026') {
             t.tip1,
             t.tip2,
             t.points
-        FROM iihf2026.games g
-        LEFT JOIN iihf2026.tips t ON t.game_id = g.id AND t.user_id = :uid
+        FROM {$hs}.games g
+        LEFT JOIN {$hs}.tips t ON t.game_id = g.id AND t.user_id = :uid
         WHERE g.status = 'finished'
         ORDER BY g.starts_at
     ");

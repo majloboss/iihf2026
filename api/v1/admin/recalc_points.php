@@ -1,24 +1,27 @@
 <?php
 // POST /v1/admin/recalc-points  — prepočíta body pre všetky finished zápasy
-require_admin();
+$auth = require_admin();
 if ($method !== 'POST') json_error('Method not allowed', 405);
 
 $pdo = db();
+// Schema hokejovej sutaze (IIHF 2026, MS U20 2027, ...) — pozri helpers/hokej.php
+$H = hokej_sutaz($pdo, (int)$auth['user_id']);
+$S = $H['schema'];
 
 $sc_all = [];
-foreach ($pdo->query("SELECT phase, pts_winner, pts_goals1, pts_goals2, pts_exact FROM iihf2026.scoring_config")->fetchAll() as $r) {
+foreach ($pdo->query("SELECT phase, pts_winner, pts_goals1, pts_goals2, pts_exact FROM {$S}.scoring_config")->fetchAll() as $r) {
     $sc_all[$r['phase']] = $r;
 }
 
 $games = $pdo->query("
     SELECT id, phase, score1, score2
-    FROM iihf2026.games
+    FROM {$S}.games
     WHERE status = 'finished' AND score1 IS NOT NULL AND score2 IS NOT NULL
 ")->fetchAll();
 
 $updated_tips = 0;
 
-$upd = $pdo->prepare("UPDATE iihf2026.tips SET points = ? WHERE id = ?");
+$upd = $pdo->prepare("UPDATE {$S}.tips SET points = ? WHERE id = ?");
 
 foreach ($games as $game) {
     $s1 = (int)$game['score1'];
@@ -31,7 +34,7 @@ foreach ($games as $game) {
     $exact_pts   = (int)($sc['pts_exact']  ?? 0);
     $real_winner = $s1 > $s2 ? 1 : ($s1 < $s2 ? -1 : 0);
 
-    $tips = $pdo->prepare("SELECT id, tip1, tip2 FROM iihf2026.tips WHERE game_id = ?");
+    $tips = $pdo->prepare("SELECT id, tip1, tip2 FROM {$S}.tips WHERE game_id = ?");
     $tips->execute([$game['id']]);
 
     foreach ($tips->fetchAll() as $t) {

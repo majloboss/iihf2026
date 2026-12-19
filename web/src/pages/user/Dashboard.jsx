@@ -4,6 +4,7 @@ import { apiFetch } from '../../api/client';
 import { getGames } from '../../api/games';
 import { saveTip } from '../../api/tips';
 import { useAuth } from '../../context/AuthContext';
+import { useCompetition } from '../../context/CompetitionContext';
 import { Flag } from '../../components/Flag';
 import styles from './Dashboard.module.css';
 import OznamOrganizatora from '../../components/OznamOrganizatora';
@@ -28,7 +29,7 @@ const formatLsAge = (ts) => {
 };
 
 const PHASE_LABEL = {
-    A: 'Skupina A', B: 'Skupina B',
+    A: 'Skupina A', B: 'Skupina B', REL: 'O zostup',
     QF: 'Štvrťfinále', SF: 'Semifinále', BRONZE: 'O bronz', GOLD: 'Finále',
 };
 
@@ -310,6 +311,9 @@ function StandingsCard({ group, currentUserId }) {
 /* ── Dashboard ── */
 export default function Dashboard() {
     const { user } = useAuth();
+    // Hokejový prehľad slúži IIHF 2026 aj MS U20 2027 — poradie patrí aktívnej súťaži.
+    const { activeCompetition } = useCompetition();
+    const compId = activeCompetition?.id;
     const [games, setGames]             = useState([]);
     const [standings, setStandings]     = useState([]);
     const [announcement, setAnnouncement] = useState(undefined);
@@ -320,7 +324,7 @@ export default function Dashboard() {
     useEffect(() => {
         Promise.all([
             getGames(),
-            apiFetch('v1/standings?competition_id=1'),
+            apiFetch(`v1/standings?competition_id=${compId ?? 1}`),
             apiFetch('v1/announcement').catch(() => null),
         ])
             .then(([g, s, a]) => { setGames(g); setStandings(s); setAnnouncement(a); })
@@ -330,7 +334,7 @@ export default function Dashboard() {
             getGames().then(g => setGames(g)).catch(() => {});
         }, 30000);
         return () => clearInterval(iv);
-    }, []);
+    }, [compId]);
 
     const handleTipSaved = useCallback((gameId, t1, t2) => {
         setGames(prev => prev.map(g => g.id === gameId ? { ...g, tip1: t1, tip2: t2 } : g));

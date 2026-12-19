@@ -186,6 +186,7 @@ foreach ($sutaze as $s) {
     // s nazvom schemy 'lm2026-27', preto je mapovanie explicitne.
     $schemy = [
         'iihf2026' => ['iihf2026',  'starts_at'],
+        'wjc2027'  => ['wjc2027',   'starts_at'],
         'fifa2026' => ['fifa2026',  'start_time'],
         'ucl2026'  => ['lm2026-27', 'start_time'],
     ];

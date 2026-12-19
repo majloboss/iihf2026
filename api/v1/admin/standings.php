@@ -19,7 +19,9 @@ if ($slug === 'ucl2026') {
     $tipsJoin = "LEFT JOIN fifa2026.tips t ON t.user_id = u.id AND t.points_earned IS NOT NULL";
     $ptsCol   = "t.points_earned";
 } else {
-    $tipsJoin = "LEFT JOIN iihf2026.tips t ON t.user_id = u.id AND t.points IS NOT NULL";
+    // Hokej: IIHF 2026, MS U20 2027, ... — kazda sutaz vo vlastnej scheme
+    $hs = hokej_schema_slug($slug);
+    $tipsJoin = "LEFT JOIN {$hs}.tips t ON t.user_id = u.id AND t.points IS NOT NULL";
     $ptsCol   = "t.points";
 }
 

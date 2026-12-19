@@ -18,7 +18,11 @@ ob_start();
 // JOIN v _ucl zastavil aj _test a skusobne spravy tiicho zostali vo fronte.
 //
 // Chyba sa teraz zapise a pokracuje sa dalsim skriptom.
-$skripty = ['send_notifications', 'send_notifications_fifa',
+//
+// hokej_livescore ide prvy: priebezne skore hokeja (MS U20 2027, ...) z Flashscore.
+// Bezi tu, aby netreba zakladat novy cron na hostingu.
+$skripty = ['hokej_livescore',
+            'send_notifications', 'send_notifications_fifa',
             'send_notifications_ucl', 'send_notifications_test'];
 $chyby = [];
 

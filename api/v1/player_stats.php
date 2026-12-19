@@ -15,8 +15,8 @@ $uid  = (int)$auth['user_id'];
 
 /** Popis schémy podľa slugu súťaže. */
 function stats_schema(string $slug): array {
-    if ($slug === 'iihf2026') {
-        return ['schema' => 'iihf2026', 'gameKey' => 'g.id',
+    if (hokej_je_slug($slug)) {
+        return ['schema' => hokej_schema_slug($slug), 'gameKey' => 'g.id',
                 'time' => 'g.starts_at', 'body' => 'points'];
     }
     return ['schema' => $slug === 'ucl2026' ? '"lm2026-27"' : 'fifa2026',

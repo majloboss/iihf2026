@@ -229,7 +229,7 @@ function TabOvladanie() {
         <>
             <div className={styles.card}>
                 <h3 className={styles.cardTitle}>Súťaže (prepínanie turnajov)</h3>
-                <p>Aplikácia podporuje viacero turnajov naraz (napr. MS v hokeji, MS vo futbale). Všetky stránky zobrazujú dáta pre <strong>aktívnu súťaž</strong>.</p>
+                <p>Aplikácia podporuje viacero turnajov naraz (napr. MS v hokeji, MS v hokeji do 20 rokov, MS vo futbale). Všetky stránky zobrazujú dáta pre <strong>aktívnu súťaž</strong>.</p>
                 <div className={styles.guideList}>
                     <div className={styles.guideItem}><span className={styles.guideLabel}>Výber súťaže</span> — Profil → záložka <em>Súťaže</em>. Klikni na <em>Prepnúť</em> pri turnaji, ktorý chceš tipovať.</div>
                     <div className={styles.guideItem}><span className={styles.guideLabel}>Aktívna súťaž</span> — vidíš ju ako logo a názov v hornej časti menu (sidebar). Voľba sa uloží.</div>
@@ -257,7 +257,7 @@ function TabOvladanie() {
                 <div className={styles.guideList}>
                     <div className={styles.guideItem}><span className={styles.guideLabel}>Filter nenatipovaných (1x2)</span> — prvé tlačidlo. Tmavé = zobrazené len zápasy bez tvojho tipu.</div>
                     <div className={styles.guideItem}><span className={styles.guideLabel}>Filtre fázy</span> — ALL (všetko), GRP / skupiny, vyraďovacie kolá (napr. R32, R16, QF, SF, bronz, finále). Pri voľbe GRP sa zobrazí riadok skupín (A, B, C…).</div>
-                    <div className={styles.guideItem}><span className={styles.guideLabel}>Farebné ikony</span> — filter podľa kola. Skratky sa líšia podľa turnaja: v hokeji <em>A, B, QF, SF, BR, F</em>, vo futbale <em>A–L, R32, R16, QF, SF, BR, FIN</em>, v Lige majstrov <em>LF</em> (osem kôl ligovej fázy), <em>BAR, R16, QF, SF, F</em>.</div>
+                    <div className={styles.guideItem}><span className={styles.guideLabel}>Farebné ikony</span> — filter podľa kola. Skratky sa líšia podľa turnaja: v hokeji <em>A, B, QF, SF, BR, F</em> (na MS U20 aj <em>REL</em> — zápas o zostup), vo futbale <em>A–L, R32, R16, QF, SF, BR, FIN</em>, v Lige majstrov <em>LF</em> (osem kôl ligovej fázy), <em>BAR, R16, QF, SF, F</em>.</div>
                     <div className={styles.guideItem}><span className={styles.guideLabel}>Zbalené kolá</span> — ikona so skupinou (napr. <em>LF</em> alebo <em>GRP</em>) sa po kliknutí rozbalí na jednotlivé kolá. Kliknutím na samotnú skupinu sa zobrazia všetky jej zápasy naraz.</div>
                     <div className={styles.guideItem}><span className={styles.guideLabel}>ALL</span> — zruší všetky filtre naraz (kolo, tím aj dátum).</div>
                     <div className={styles.guideItem}><span className={styles.guideLabel}>TAB</span> — prepne na obrazovku Tabuľky.</div>

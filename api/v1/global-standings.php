@@ -29,10 +29,12 @@ foreach ($comps as $c) {
         $maxPts   = 7;
         $schema   = 'fifa2026';
     } else {
-        $tipsJoin = "LEFT JOIN iihf2026.tips t ON t.user_id = u.id AND t.points IS NOT NULL";
+        // Hokej: IIHF 2026, MS U20 2027, ... — kazda sutaz vo vlastnej scheme
+        $hs       = hokej_schema_slug($slug);
+        $tipsJoin = "LEFT JOIN {$hs}.tips t ON t.user_id = u.id AND t.points IS NOT NULL";
         $ptsCol   = "t.points";
         $maxPts   = 7;
-        $schema   = 'iihf2026';
+        $schema   = $hs;
     }
 
     // Všetci tipéri ktorí majú aspoň jeden vyhodnotený tip v danom turnaji

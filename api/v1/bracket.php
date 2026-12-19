@@ -59,6 +59,15 @@ $SUTAZE = [
     ],
 ];
 
+// Dalsie hokejove sutaze (MS U20 2027, ...) maju rovnaku strukturu ako IIHF 2026,
+// lisi sa len schema.
+foreach (HOKEJ_SCHEMY as $hSlug => $hSchema) {
+    if (isset($SUTAZE[$hSlug])) continue;
+    $SUTAZE[$hSlug] = $SUTAZE['iihf2026'];
+    $SUTAZE[$hSlug]['schema'] = $hSchema;
+    $SUTAZE[$hSlug]['teams']['tabulka'] = $hSchema . '.teams';
+}
+
 if (!isset($SUTAZE[$slug])) json_ok([]);   // sutaz bez pavuka
 $S = $SUTAZE[$slug];
 $T = $S['teams'];

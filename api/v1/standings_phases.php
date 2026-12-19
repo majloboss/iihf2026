@@ -20,8 +20,8 @@ $slug = $cs->fetchColumn();
 if (!$slug) json_error('Súťaž neexistuje', 404);
 
 // IIHF vzniklo ako prvé a má vlastné názvy stĺpcov.
-if ($slug === 'iihf2026') {
-    $schema  = 'iihf2026';
+if (hokej_je_slug($slug)) {
+    $schema  = hokej_schema_slug($slug);
     $gameKey = 'g.id';
     $body    = 'points';
 } else {

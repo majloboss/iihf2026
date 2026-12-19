@@ -2,15 +2,17 @@
 // POST /v1/admin/group-standings        — sync computed standings to DB
 // PUT  /v1/admin/group-standings        — update single row (manual edit)
 // DELETE /v1/admin/group-standings/{ph} — reset phase (remove from DB, back to live)
-require_auth(true);
+$auth = require_auth(true);
 $pdo = db();
+// Schema hokejovej sutaze (IIHF 2026, MS U20 2027, ...) — pozri helpers/hokej.php
+$S = hokej_sutaz($pdo, (int)$auth['user_id'])['schema'];
 
 if ($method === 'POST') {
     // Compute live standings and upsert into DB
     $all_rows = $pdo->query("
-        SELECT phase, team1 AS team FROM iihf2026.games WHERE phase IN ('A','B') AND team1 IS NOT NULL
+        SELECT phase, team1 AS team FROM {$S}.games WHERE phase IN ('A','B') AND team1 IS NOT NULL
         UNION
-        SELECT phase, team2 FROM iihf2026.games WHERE phase IN ('A','B') AND team2 IS NOT NULL
+        SELECT phase, team2 FROM {$S}.games WHERE phase IN ('A','B') AND team2 IS NOT NULL
     ")->fetchAll();
 
     $groups = ['A' => [], 'B' => []];
@@ -20,7 +22,7 @@ if ($method === 'POST') {
 
     $games = $pdo->query("
         SELECT phase, team1, team2, score1, score2, final1, final2
-        FROM iihf2026.games
+        FROM {$S}.games
         WHERE phase IN ('A','B') AND status='finished' AND score1 IS NOT NULL
     ")->fetchAll();
 
@@ -47,12 +49,12 @@ if ($method === 'POST') {
     }
 
     $stmt = $pdo->prepare("
-        INSERT INTO iihf2026.group_standings (phase, team, rank, gp, w, d, l, gf, ga, pts, finalized, updated_at)
+        INSERT INTO {$S}.group_standings (phase, team, rank, gp, w, d, l, gf, ga, pts, finalized, updated_at)
         VALUES (:phase,:team,:rank,:gp,:w,:d,:l,:gf,:ga,:pts,FALSE,NOW())
         ON CONFLICT (phase, team) DO UPDATE SET
             rank=EXCLUDED.rank, gp=EXCLUDED.gp, w=EXCLUDED.w, d=EXCLUDED.d,
             l=EXCLUDED.l, gf=EXCLUDED.gf, ga=EXCLUDED.ga, pts=EXCLUDED.pts,
-            finalized=iihf2026.group_standings.finalized, updated_at=NOW()
+            finalized={$S}.group_standings.finalized, updated_at=NOW()
     ");
 
     foreach (['A', 'B'] as $ph) {
@@ -79,7 +81,7 @@ if ($method === 'POST') {
     if (!isset($body['phase'], $body['team'])) json_error('Missing phase/team', 400);
 
     $pdo->prepare("
-        INSERT INTO iihf2026.group_standings (phase, team, rank, gp, w, d, l, gf, ga, pts, finalized, updated_at)
+        INSERT INTO {$S}.group_standings (phase, team, rank, gp, w, d, l, gf, ga, pts, finalized, updated_at)
         VALUES (:phase,:team,:rank,:gp,:w,:d,:l,:gf,:ga,:pts,:finalized,NOW())
         ON CONFLICT (phase, team) DO UPDATE SET
             rank=EXCLUDED.rank, gp=EXCLUDED.gp, w=EXCLUDED.w, d=EXCLUDED.d,
@@ -107,9 +109,9 @@ if ($method === 'POST') {
     $ph = strtoupper(end($parts));
     if (!in_array($ph, ['A', 'B'])) {
         // Delete both
-        $pdo->exec("DELETE FROM iihf2026.group_standings");
+        $pdo->exec("DELETE FROM {$S}.group_standings");
     } else {
-        $pdo->prepare("DELETE FROM iihf2026.group_standings WHERE phase=?")->execute([$ph]);
+        $pdo->prepare("DELETE FROM {$S}.group_standings WHERE phase=?")->execute([$ph]);
     }
     json_ok(['reset' => true]);
 

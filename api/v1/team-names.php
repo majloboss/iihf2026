@@ -19,7 +19,9 @@ if ($slug === 'ucl2026') {
     $rows = $pdo->query("SELECT team_code, team_name FROM fifa2026.teams")->fetchAll();
 } else {
     // IIHF: stĺpce code / name
-    $rows = $pdo->query("SELECT code AS team_code, name AS team_name FROM iihf2026.teams")->fetchAll();
+    // Hokej (IIHF 2026, MS U20 2027, ...) — kazda sutaz vo vlastnej scheme
+    $hs   = hokej_schema_slug($slug);
+    $rows = $pdo->query("SELECT code AS team_code, name AS team_name FROM {$hs}.teams")->fetchAll();
 }
 
 $map = [];

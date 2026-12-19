@@ -1,9 +1,11 @@
 <?php
 // POST /v1/admin/test-setup   body: { "action": "group" | "qf" | "sf" | "final" }
-require_admin();
+$auth = require_admin();
 if ($method !== 'POST') json_error('Method not allowed', 405);
 
 $pdo    = db();
+// Schema hokejovej sutaze (IIHF 2026, MS U20 2027, ...) — pozri helpers/hokej.php
+$S      = hokej_sutaz($pdo, (int)$auth['user_id'])['schema'];
 $body   = json_decode(file_get_contents('php://input'), true) ?? [];
 $action = $body['action'] ?? 'group';
 
@@ -74,11 +76,12 @@ function gen_tip(int $uid, int $gid, int $s1, int $s2, int $run = 0): array {
 }
 
 function recalc_tips(PDO $pdo, int $game_id, int $s1, int $s2, string $phase, array $sc_cfg): void {
+    global $S;
     $sc  = $sc_cfg[$phase] ?? $sc_cfg['A'];
     $wp  = (int)$sc['pts_winner']; $gp1 = (int)$sc['pts_goals1']; $gp2 = (int)$sc['pts_goals2']; $ep = (int)$sc['pts_exact'];
     $rw  = $s1 > $s2 ? 1 : ($s1 < $s2 ? -1 : 0);
-    $upd = $pdo->prepare("UPDATE iihf2026.tips SET points=? WHERE id=?");
-    $stmt = $pdo->prepare("SELECT id,tip1,tip2 FROM iihf2026.tips WHERE game_id=?");
+    $upd = $pdo->prepare("UPDATE {$S}.tips SET points=? WHERE id=?");
+    $stmt = $pdo->prepare("SELECT id,tip1,tip2 FROM {$S}.tips WHERE game_id=?");
     $stmt->execute([$game_id]);
     foreach ($stmt->fetchAll() as $t) {
         $t1 = (int)$t['tip1']; $t2 = (int)$t['tip2'];
@@ -93,7 +96,7 @@ function recalc_tips(PDO $pdo, int $game_id, int $s1, int $s2, string $phase, ar
 
 
 $sc_cfg = [];
-foreach ($pdo->query("SELECT phase,pts_winner,pts_goals1,pts_goals2,pts_exact FROM iihf2026.scoring_config")->fetchAll() as $r) {
+foreach ($pdo->query("SELECT phase,pts_winner,pts_goals1,pts_goals2,pts_exact FROM {$S}.scoring_config")->fetchAll() as $r) {
     $sc_cfg[$r['phase']] = $r;
 }
 $users    = $pdo->query("SELECT id FROM admin.users WHERE is_active=TRUE AND role='user'")->fetchAll(PDO::FETCH_COLUMN);
@@ -109,7 +112,7 @@ if ($action === 'group') {
     $time_slots = ['10:20:00','12:40:00','15:00:00','17:20:00'];
 
     foreach (['A','B'] as $phase) {
-        $stmt = $pdo->prepare("SELECT id,game_number,team1,team2 FROM iihf2026.games WHERE phase=? ORDER BY game_number");
+        $stmt = $pdo->prepare("SELECT id,game_number,team1,team2 FROM {$S}.games WHERE phase=? ORDER BY game_number");
         $stmt->execute([$phase]);
         foreach ($stmt->fetchAll() as $idx => $game) {
             $round  = intdiv($idx, 4);
@@ -119,7 +122,7 @@ if ($action === 'group') {
             [$s1,$s2] = calc_score($game['team1'],$game['team2'],$ratings,$game['id'],$run_seed);
             $f1 = $f2 = null;
             if ($s1 === $s2) [$f1,$f2] = calc_final($s1,$game['team1'],$game['team2'],$ratings,$game['id'],$run_seed);
-            $pdo->prepare("UPDATE iihf2026.games SET starts_at=?,score1=?,score2=?,final1=?,final2=?,status='finished' WHERE id=?")
+            $pdo->prepare("UPDATE {$S}.games SET starts_at=?,score1=?,score2=?,final1=?,final2=?,status='finished' WHERE id=?")
                 ->execute([$starts->format('Y-m-d H:i:sP'),$s1,$s2,$f1,$f2,$game['id']]);
         }
     }
@@ -145,17 +148,17 @@ if ($action === 'group') {
     $pld['GOLD'][]   = (clone $fin_base)->setTime($pld_h, $pld_m)->modify('+2 hours')->format('Y-m-d\TH:i:sP');
 
     foreach ($pld as $phase => $dates) {
-        $ids = $pdo->query("SELECT id FROM iihf2026.games WHERE phase='$phase' ORDER BY game_number")->fetchAll(PDO::FETCH_COLUMN);
+        $ids = $pdo->query("SELECT id FROM {$S}.games WHERE phase='$phase' ORDER BY game_number")->fetchAll(PDO::FETCH_COLUMN);
         foreach ($ids as $i => $gid) {
-            $pdo->prepare("UPDATE iihf2026.games SET starts_at=?,status='scheduled',team1=NULL,team2=NULL,score1=NULL,score2=NULL WHERE id=?")
+            $pdo->prepare("UPDATE {$S}.games SET starts_at=?,status='scheduled',team1=NULL,team2=NULL,score1=NULL,score2=NULL WHERE id=?")
                 ->execute([$dates[$i] ?? end($dates), $gid]);
         }
     }
 
     // Tips
-    $group_games = $pdo->query("SELECT id,score1,score2 FROM iihf2026.games WHERE phase IN ('A','B') ORDER BY id")->fetchAll();
-    $pdo->exec("DELETE FROM iihf2026.tips");
-    $ins = $pdo->prepare("INSERT INTO iihf2026.tips (user_id,game_id,tip1,tip2,updated_at) VALUES (?,?,?,?,NOW())");
+    $group_games = $pdo->query("SELECT id,score1,score2 FROM {$S}.games WHERE phase IN ('A','B') ORDER BY id")->fetchAll();
+    $pdo->exec("DELETE FROM {$S}.tips");
+    $ins = $pdo->prepare("INSERT INTO {$S}.tips (user_id,game_id,tip1,tip2,updated_at) VALUES (?,?,?,?,NOW())");
     foreach ($users as $uid) {
         foreach ($group_games as $g) {
             [$t1,$t2] = gen_tip((int)$uid,(int)$g['id'],(int)$g['score1'],(int)$g['score2'],$run_seed);
@@ -178,13 +181,14 @@ function playoff_start(?string $last_game_date): DateTime {
 }
 
 // ── Playoff helper: nastav dátumy + generuj tipy pre hry kde admin nastavil tímy ──
-function gen_tips_for_phase(PDO $pdo, string $phase, array $users, array $sc_cfg, int $run_seed = 0): array {
-    $games = $pdo->prepare("SELECT id,team1,team2,score1,score2 FROM iihf2026.games WHERE phase=? AND team1 IS NOT NULL AND team2 IS NOT NULL ORDER BY game_number");
+function gen_tips_for_phase(PDO $pdo, string $phase, array $users, array $sc_cfg, int $run_seed    global $S;
+ = 0): array {
+    $games = $pdo->prepare("SELECT id,team1,team2,score1,score2 FROM {$S}.games WHERE phase=? AND team1 IS NOT NULL AND team2 IS NOT NULL ORDER BY game_number");
     $games->execute([$phase]);
     $games = $games->fetchAll();
     if (empty($games)) json_error("Žiadne hry s nastavenými tímami pre fázu $phase. Najprv nastav tímy cez Správu zápasov.", 400);
 
-    $ins = $pdo->prepare("INSERT INTO iihf2026.tips (user_id,game_id,tip1,tip2,updated_at) VALUES (?,?,?,?,NOW())
+    $ins = $pdo->prepare("INSERT INTO {$S}.tips (user_id,game_id,tip1,tip2,updated_at) VALUES (?,?,?,?,NOW())
         ON CONFLICT (user_id,game_id) DO UPDATE SET tip1=EXCLUDED.tip1,tip2=EXCLUDED.tip2,points=NULL,updated_at=NOW()");
 
     foreach ($users as $uid) {
@@ -212,10 +216,10 @@ if ($action === 'qf') {
     $now1h  = (new DateTime('now UTC'))->modify('+1 hour');
     $start  = new DateTime('today UTC');
     $start->setTime((int)$now1h->format('H'), (int)$now1h->format('i'));
-    $qf_ids = $pdo->query("SELECT id FROM iihf2026.games WHERE phase='QF' ORDER BY game_number")->fetchAll(PDO::FETCH_COLUMN);
+    $qf_ids = $pdo->query("SELECT id FROM {$S}.games WHERE phase='QF' ORDER BY game_number")->fetchAll(PDO::FETCH_COLUMN);
     foreach ($qf_ids as $i => $gid) {
         $dt = (clone $start)->modify('+' . ($i * 2) . ' hours');
-        $pdo->prepare("UPDATE iihf2026.games SET starts_at=? WHERE id=?")->execute([$dt->format('Y-m-d H:i:sP'), $gid]);
+        $pdo->prepare("UPDATE {$S}.games SET starts_at=? WHERE id=?")->execute([$dt->format('Y-m-d H:i:sP'), $gid]);
     }
     $info = gen_tips_for_phase($pdo,'QF',$users,$sc_cfg,$run_seed);
     json_ok(['action'=>'qf','games'=>$info,'users'=>count($users)]);
@@ -225,13 +229,13 @@ if ($action === 'qf') {
 if ($action === 'sf') {
     // Nasledujúci deň po poslednom QF zápase, čas = now+1h, 2h rozostupy
     $base    = (new DateTime('now UTC'))->modify('+1 hour');
-    $last_qf = $pdo->query("SELECT MAX(DATE(starts_at AT TIME ZONE 'UTC')) FROM iihf2026.games WHERE phase='QF'")->fetchColumn();
+    $last_qf = $pdo->query("SELECT MAX(DATE(starts_at AT TIME ZONE 'UTC')) FROM {$S}.games WHERE phase='QF'")->fetchColumn();
     $start   = new DateTime(($last_qf ?: date('Y-m-d')) . 'T00:00:00+00:00');
     $start->modify('+1 day')->setTime((int)$base->format('H'), (int)$base->format('i'));
-    $sf_ids  = $pdo->query("SELECT id FROM iihf2026.games WHERE phase='SF' ORDER BY game_number")->fetchAll(PDO::FETCH_COLUMN);
+    $sf_ids  = $pdo->query("SELECT id FROM {$S}.games WHERE phase='SF' ORDER BY game_number")->fetchAll(PDO::FETCH_COLUMN);
     foreach ($sf_ids as $i => $gid) {
         $dt = (clone $start)->modify('+' . ($i * 2) . ' hours');
-        $pdo->prepare("UPDATE iihf2026.games SET starts_at=? WHERE id=?")->execute([$dt->format('Y-m-d H:i:sP'), $gid]);
+        $pdo->prepare("UPDATE {$S}.games SET starts_at=? WHERE id=?")->execute([$dt->format('Y-m-d H:i:sP'), $gid]);
     }
     $info = gen_tips_for_phase($pdo,'SF',$users,$sc_cfg,$run_seed);
     json_ok(['action'=>'sf','games'=>$info,'users'=>count($users)]);
@@ -241,13 +245,13 @@ if ($action === 'sf') {
 if ($action === 'final') {
     // Nasledujúci deň po poslednom SF zápase, čas = now+1h, 2h rozostupy
     $base    = (new DateTime('now UTC'))->modify('+1 hour');
-    $last_sf = $pdo->query("SELECT MAX(DATE(starts_at AT TIME ZONE 'UTC')) FROM iihf2026.games WHERE phase='SF'")->fetchColumn();
+    $last_sf = $pdo->query("SELECT MAX(DATE(starts_at AT TIME ZONE 'UTC')) FROM {$S}.games WHERE phase='SF'")->fetchColumn();
     $start   = new DateTime(($last_sf ?: date('Y-m-d')) . 'T00:00:00+00:00');
     $start->modify('+1 day')->setTime((int)$base->format('H'), (int)$base->format('i'));
-    $fin_ids = $pdo->query("SELECT id,phase FROM iihf2026.games WHERE phase IN ('BRONZE','GOLD') ORDER BY game_number")->fetchAll();
+    $fin_ids = $pdo->query("SELECT id,phase FROM {$S}.games WHERE phase IN ('BRONZE','GOLD') ORDER BY game_number")->fetchAll();
     foreach ($fin_ids as $i => $g) {
         $dt = (clone $start)->modify('+' . ($i * 2) . ' hours');
-        $pdo->prepare("UPDATE iihf2026.games SET starts_at=? WHERE id=?")->execute([$dt->format('Y-m-d H:i:sP'), $g['id']]);
+        $pdo->prepare("UPDATE {$S}.games SET starts_at=? WHERE id=?")->execute([$dt->format('Y-m-d H:i:sP'), $g['id']]);
     }
     $bronze = gen_tips_for_phase($pdo,'BRONZE',$users,$sc_cfg,$run_seed);
     $gold   = gen_tips_for_phase($pdo,'GOLD',  $users,$sc_cfg,$run_seed);
@@ -257,8 +261,8 @@ if ($action === 'final') {
 // ── ACTION: init — vymaže všetko okrem zápasov a adminov ────────────────────
 if ($action === 'init') {
     // Poradie: najprv tabulky odkazujúce na users, potom users
-    $pdo->exec("DELETE FROM iihf2026.tips");
-    $pdo->exec("DELETE FROM iihf2026.group_standings");
+    $pdo->exec("DELETE FROM {$S}.tips");
+    $pdo->exec("DELETE FROM {$S}.group_standings");
     $pdo->exec("DELETE FROM admin.notification_log");
     $pdo->exec("DELETE FROM admin.notification_settings");
     $pdo->exec("DELETE FROM admin.login_logs");
@@ -271,7 +275,7 @@ if ($action === 'init') {
     // Reset sekvencií
     $pdo->exec("SELECT setval('admin.seq_invite', 1, false)");
     $pdo->exec("SELECT setval('admin.friend_groups_id_seq', 1, false)");
-    $pdo->exec("SELECT setval('iihf2026.tips_id_seq', 1, false)");
+    $pdo->exec("SELECT setval('{$S}.tips_id_seq', 1, false)");
     // Users seq: začať za posledným admin ID
     $pdo->exec("SELECT setval('admin.users_id_seq', (SELECT COALESCE(MAX(id), 0) + 1 FROM admin.users), false)");
 
@@ -283,9 +287,9 @@ if ($action === 'init') {
 
 // ── ACTION: load_pdf — len obnoví rozvrh z games_pdf, nič iné nemaže ─────────
 if ($action === 'load_pdf') {
-    $pdf = $pdo->query("SELECT game_number, team1, team2, starts_at, venue, flashscore_url FROM iihf2026.games_pdf ORDER BY game_number")->fetchAll();
+    $pdf = $pdo->query("SELECT game_number, team1, team2, starts_at, venue, flashscore_url FROM {$S}.games_pdf ORDER BY game_number")->fetchAll();
     if (empty($pdf)) json_error('Tabuľka games_pdf je prázdna', 400);
-    $stmt = $pdo->prepare("UPDATE iihf2026.games SET team1=?,team2=?,starts_at=?,venue=?,flashscore_url=?,score1=NULL,score2=NULL,final1=NULL,final2=NULL,status='scheduled' WHERE game_number=?");
+    $stmt = $pdo->prepare("UPDATE {$S}.games SET team1=?,team2=?,starts_at=?,venue=?,flashscore_url=?,score1=NULL,score2=NULL,final1=NULL,final2=NULL,status='scheduled' WHERE game_number=?");
     foreach ($pdf as $r) {
         $stmt->execute([$r['team1'], $r['team2'], $r['starts_at'], $r['venue'], $r['flashscore_url'], $r['game_number']]);
     }
@@ -294,13 +298,13 @@ if ($action === 'load_pdf') {
 
 // ── ACTION: reset — vymaže testovacie dáta + obnoví pôvodný rozvrh z games_pdf ────
 if ($action === 'reset') {
-    $pdo->exec("DELETE FROM iihf2026.tips");
-    $pdo->exec("DELETE FROM iihf2026.group_standings");
+    $pdo->exec("DELETE FROM {$S}.tips");
+    $pdo->exec("DELETE FROM {$S}.group_standings");
 
     // Nacitaj referencne data z games_pdf (run_016)
-    $pdf = $pdo->query("SELECT game_number, team1, team2, starts_at, venue, flashscore_url FROM iihf2026.games_pdf ORDER BY game_number")->fetchAll();
+    $pdf = $pdo->query("SELECT game_number, team1, team2, starts_at, venue, flashscore_url FROM {$S}.games_pdf ORDER BY game_number")->fetchAll();
 
-    $stmt = $pdo->prepare("UPDATE iihf2026.games SET team1=?,team2=?,starts_at=?,venue=?,flashscore_url=?,score1=NULL,score2=NULL,final1=NULL,final2=NULL,status='scheduled' WHERE game_number=?");
+    $stmt = $pdo->prepare("UPDATE {$S}.games SET team1=?,team2=?,starts_at=?,venue=?,flashscore_url=?,score1=NULL,score2=NULL,final1=NULL,final2=NULL,status='scheduled' WHERE game_number=?");
     foreach ($pdf as $r) {
         $stmt->execute([$r['team1'], $r['team2'], $r['starts_at'], $r['venue'], $r['flashscore_url'], $r['game_number']]);
     }

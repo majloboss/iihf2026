@@ -23,7 +23,7 @@ const TABS = [
     { key: 'login',  label: 'Prihlasovanie' },
     { key: 'ucl',    label: 'LM 2026/27' },
     { key: 'fifa',   label: 'FIFA 2026' },
-    { key: 'iihf',   label: 'IIHF 2026' },
+    { key: 'iihf',   label: 'Hokej' },
     { key: 'notif',  label: 'Notifikácie' },
     { key: 'common', label: 'Common' },
 ];
@@ -393,8 +393,11 @@ export default function AdminTools() {
                 {fifaMsg && <p style={{ marginTop: 12, fontSize: '0.88rem', color: fifaMsg.startsWith('✓') ? '#28a745' : '#dc3545' }}>{fifaMsg}</p>}
             </>}
 
-            {/* ════════ IIHF 2026 ════════ */}
+            {/* ════════ Hokej (IIHF 2026, MS U20 2027) ════════ */}
             {tab === 'iihf' && <>
+            <p style={{ margin: '12px 0 0', fontSize: '0.88rem', color: '#555' }}>
+                Nástroje pracujú s <b>aktívnou hokejovou súťažou</b> — tou, ktorá je vybraná v hlavičke.
+            </p>
             {/* ── Generovanie testovacích dát ─────────────────────────── */}
             <div className={styles.card} style={{ padding: 20, marginTop: 16 }}>
                 <h3 style={{ margin: '0 0 4px', fontSize: '1rem' }}>Generovanie testovacích dát</h3>
