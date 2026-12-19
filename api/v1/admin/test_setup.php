@@ -181,8 +181,8 @@ function playoff_start(?string $last_game_date): DateTime {
 }
 
 // ── Playoff helper: nastav dátumy + generuj tipy pre hry kde admin nastavil tímy ──
-function gen_tips_for_phase(PDO $pdo, string $phase, array $users, array $sc_cfg, int $run_seed    global $S;
- = 0): array {
+function gen_tips_for_phase(PDO $pdo, string $phase, array $users, array $sc_cfg, int $run_seed = 0): array {
+    global $S;
     $games = $pdo->prepare("SELECT id,team1,team2,score1,score2 FROM {$S}.games WHERE phase=? AND team1 IS NOT NULL AND team2 IS NOT NULL ORDER BY game_number");
     $games->execute([$phase]);
     $games = $games->fetchAll();
