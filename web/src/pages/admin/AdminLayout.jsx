@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useCompetition } from '../../context/CompetitionContext';
 import { getAdminUnread } from '../../api/messages';
+import CompetitionMenu from '../../components/CompetitionMenu';
 import styles from './AdminLayout.module.css';
 
 export default function AdminLayout() {
@@ -11,7 +12,7 @@ export default function AdminLayout() {
     const location    = useLocation();
     const [menuOpen, setMenuOpen] = useState(false);
     const [unread, setUnread]     = useState(0);
-    const { competitions, activeCompetition, switchCompetition } = useCompetition();
+    const { competitions } = useCompetition();
 
     useEffect(() => {
         const f = () => getAdminUnread().then(d => setUnread(d.unread || 0)).catch(() => {});
@@ -22,11 +23,6 @@ export default function AdminLayout() {
 
     const handleLogout = () => { signOut(); navigate('/login'); };
     const close = () => setMenuOpen(false);
-
-    const onSwitchComp = async (e) => {
-        const id = parseInt(e.target.value);
-        if (id && id !== activeCompetition?.id) await switchCompetition(id);
-    };
 
     return (
         <div className={styles.layout}>
@@ -49,12 +45,7 @@ export default function AdminLayout() {
                 </div>
                 {competitions.length > 0 && (
                     <div className={styles.compSwitch}>
-                        <label className={styles.compLabel}>Súťaž</label>
-                        <select className={styles.compSelect} value={activeCompetition?.id ?? ''} onChange={onSwitchComp}>
-                            {competitions.map(c => (
-                                <option key={c.id} value={c.id}>{c.name}</option>
-                            ))}
-                        </select>
+                        <CompetitionMenu showLogo label="Súťaž" />
                     </div>
                 )}
                 <nav>

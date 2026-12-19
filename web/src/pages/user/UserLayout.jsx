@@ -4,6 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 import { useCompetition } from '../../context/CompetitionContext';
 import { apiFetch } from '../../api/client';
 import { getUnreadCount } from '../../api/messages';
+import CompetitionMenu from '../../components/CompetitionMenu';
 import styles from './UserLayout.module.css';
 
 export default function UserLayout({ children }) {
@@ -12,8 +13,7 @@ export default function UserLayout({ children }) {
     const location    = useLocation();
     const [profile, setProfile] = useState(null);
     const [unread, setUnread]   = useState(0);
-    const { activeCompetition, competitionEmoji, competitions, switchCompetition } = useCompetition();
-    const [prepinam, setPrepinam] = useState(false);
+    const { activeCompetition } = useCompetition();
     const bottomIcon = name => `/menu_nav_${name}.png`;
 
     useEffect(() => {
@@ -38,6 +38,7 @@ export default function UserLayout({ children }) {
                         <img src="/logo.png" alt="BetClub" className={styles.brandLogoBC} />
                         {activeCompetition && (
                             <img
+                                key={activeCompetition.slug}
                                 src={`/logos/tournament_logo_${activeCompetition.slug}.png`}
                                 alt={activeCompetition.name}
                                 className={styles.brandLogoTournament}
@@ -46,40 +47,11 @@ export default function UserLayout({ children }) {
                         )}
                     </div>
                     {/*
-                      Prepinac je priamo v hlavicke, nie odkaz do profilu:
-                      predtym tu bolo tlacidlo podmienene `activeCompetition`,
-                      takze kto mal aktivnu sutaz prazdnu, nemal sa ako prepnut
-                      a zostal na predvolenej vetve — teda na hokeji.
-                      Zoznam sa preto zobrazi vzdy, ked su nacitane sutaze.
+                      Prepinac je priamo v hlavicke, nie odkaz do profilu: kto mal
+                      aktivnu sutaz prazdnu, nemal sa ako prepnut. Zoznam s logami
+                      turnajov (predtym <select> iba s nazvami).
                     */}
-                    {competitions.length > 0 && (
-                        <div className={styles.brandSwitch}>
-                            <span className={styles.brandName}>
-                                {activeCompetition?.name ?? 'Vyber súťaž'}
-                            </span>
-                            <select
-                                className={styles.brandSelect}
-                                value={activeCompetition?.id ?? ''}
-                                disabled={prepinam}
-                                onChange={async e => {
-                                    const id = Number(e.target.value);
-                                    if (!id || id === activeCompetition?.id) return;
-                                    setPrepinam(true);
-                                    try { await switchCompetition(id); }
-                                    finally { setPrepinam(false); }
-                                }}
-                                aria-label="Prepnúť súťaž"
-                            >
-                                {!activeCompetition && <option value="">— vyber súťaž —</option>}
-                                {competitions.map(c => (
-                                    <option key={c.id} value={c.id}>{c.name}</option>
-                                ))}
-                            </select>
-                            <span className={styles.brandSwitchHint}>
-                                {prepinam ? 'prepínam…' : 'zmeniť súťaž ▾'}
-                            </span>
-                        </div>
-                    )}
+                    <CompetitionMenu />
                 </div>
                 <nav>
                     <NavLink to="/dashboard" className={({ isActive }) => isActive ? styles.active : ''}>
