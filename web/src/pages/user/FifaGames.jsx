@@ -7,6 +7,7 @@ import usePhases from '../../hooks/usePhases';
 import { useCompetition } from '../../context/CompetitionContext';
 import { useTeamNames } from '../../components/Flag';
 import styles from './Games.module.css';
+import { flashscoreSk } from '../../utils/flashscore';
 
 // Živé body podľa aktuálneho livescore (group 3+1+1, playoff 5+1+1)
 const calcLiveFifaPoints = (tip1, tip2, game) => {
@@ -354,7 +355,7 @@ export default function FifaGames() {
                                 <div className={styles.venue}>
                                     {g.venue}
                                     {g.flashscore_url && (
-                                        <a href={g.flashscore_url} target="_blank" rel="noopener noreferrer" className={styles.fsLink} title="Sledovať na FlashScore">
+                                        <a href={flashscoreSk(g.flashscore_url)} target="_blank" rel="noopener noreferrer" className={styles.fsLink} title="Sledovať na FlashScore">
                                             <img src="/flashscore.png" alt="FlashScore" className={styles.fsIcon} />
                                         </a>
                                     )}

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { apiFetch } from '../../api/client';
 import styles from './AdminLivescore.module.css';
+import { flashscoreSk } from '../../utils/flashscore';
 
 // Zalozka Naklady — kolko livescore stoji. Prvy riadok je sumarizacia
 // vyfiltrovaneho, pod nou zoznam volani, naklady po dnoch a podla modelu.
@@ -189,7 +190,7 @@ export default function LivescoreNaklady() {
                                                 ? `${z.domaci} — ${z.hostia ?? '?'}`
                                                 : (z.game_id ? `zápas #${z.game_id}` : '(neznámy)')}
                                             {z.url && (
-                                                <a href={z.url} target="_blank" rel="noreferrer"
+                                                <a href={flashscoreSk(z.url)} target="_blank" rel="noreferrer"
                                                    className={styles.odkaz}>↗</a>
                                             )}
                                             {/* Viac nez jedna dvojica timov = niektory model si udaje vymyslel */}

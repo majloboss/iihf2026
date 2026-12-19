@@ -9,6 +9,7 @@ import usePhases from '../../hooks/usePhases';
 import { useCompetition } from '../../context/CompetitionContext';
 import { useTeamNames } from '../../components/Flag';
 import styles from './Games.module.css';
+import { flashscoreSk } from '../../utils/flashscore';
 
 const FLAG_URL = (code) => `/flags/team_flag_${code?.toLowerCase()}.png`;
 const isLsLive = (g) => g.ls_score1 != null && g.ls_status && g.ls_status !== 'FT';
@@ -371,7 +372,7 @@ export default function Games() {
                                         <div className={styles.venue}>
                                             {g.venue}
                                             {g.flashscore_url && (
-                                                <a href={g.flashscore_url} target="_blank" rel="noopener noreferrer" className={styles.fsLink} title="Sledovať na FlashScore">
+                                                <a href={flashscoreSk(g.flashscore_url)} target="_blank" rel="noopener noreferrer" className={styles.fsLink} title="Sledovať na FlashScore">
                                                     <img src="/flashscore.png" alt="FlashScore" className={styles.fsIcon} />
                                                 </a>
                                             )}

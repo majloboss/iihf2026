@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import usePhases from '../hooks/usePhases';
 import { useCompetition } from '../context/CompetitionContext';
 import styles from '../pages/admin/UserModal.module.css';
+import { flashscoreSk } from '../utils/flashscore';
 
 // Úprava zápasu — spoločná pre všetky súťaže.
 //
@@ -177,7 +178,7 @@ export default function GameEditor({
                                    onChange={e => setOdkaz(e.target.value)} />
                             {/* Odkaz sa dá hneď overiť. Bez neho ikona zmatnie
                                 a neotvára nič. */}
-                            <a href={platnyOdkaz ? odkaz : undefined}
+                            <a href={platnyOdkaz ? flashscoreSk(odkaz) : undefined}
                                target="_blank" rel="noopener noreferrer"
                                title={platnyOdkaz ? 'Otvoriť na FlashScore' : 'Zadaj odkaz'}
                                onClick={e => { if (!platnyOdkaz) e.preventDefault(); }}

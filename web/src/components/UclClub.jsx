@@ -2,6 +2,7 @@
 //
 // Rovnaké zobrazenie používa prehľad, zoznam zápasov aj admin — preto žije
 // mimo obrazoviek. Predtým existovalo v troch kópiách, ktoré sa rozchádzali.
+import { flashscoreSk } from '../utils/flashscore';
 
 function ClubText({ name, country, countryCode, flag, right }) {
     return (
@@ -80,7 +81,7 @@ export function UclVenue({ game, order }) {
                 </span>
             )}
             {game.flashscore_url && (
-                <a href={game.flashscore_url} target="_blank" rel="noopener noreferrer"
+                <a href={flashscoreSk(game.flashscore_url)} target="_blank" rel="noopener noreferrer"
                    title="Sledovať na FlashScore" style={{ display: 'flex', alignItems: 'center' }}>
                     <img src="/flashscore.png" alt="FlashScore" style={{ width: 18, height: 18 }} />
                 </a>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getUclLivescore, refreshUclLivescore } from '../../api/ucl';
 import styles from './Admin.module.css';
+import { flashscoreSk } from '../../utils/flashscore';
 
 const POLL_MS = 60000;
 
@@ -108,7 +109,7 @@ export default function UclLivescore() {
                                         : <span className={styles.unused}>—</span>}</td>
                                     <td>{g.ls_status || <span className={styles.unused}>—</span>}</td>
                                     <td>{g.flashscore_url
-                                        ? <a href={g.flashscore_url} target="_blank" rel="noreferrer"
+                                        ? <a href={flashscoreSk(g.flashscore_url)} target="_blank" rel="noreferrer"
                                              style={{ fontSize: '0.75rem' }}>otvoriť</a>
                                         : <span className={styles.unused}>chýba</span>}</td>
                                     <td style={{ fontSize: '0.75rem', color: '#888' }}>

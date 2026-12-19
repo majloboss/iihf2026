@@ -3,6 +3,7 @@ import { apiFetch } from '../../api/client';
 import { useCompetition } from '../../context/CompetitionContext';
 import admin from './Admin.module.css';
 import styles from './AdminLivescore.module.css';
+import { flashscoreSk } from '../../utils/flashscore';
 
 // Zalozka Naklady — jadrom tabulky je ZAPAS.
 //
@@ -245,7 +246,7 @@ export default function LivescoreNaklady2() {
                             <td data-label="Zápas" className={styles.bunkaZapas}>
                                 {r.zapas}
                                 {r.url && (
-                                    <a href={r.url} target="_blank" rel="noreferrer"
+                                    <a href={flashscoreSk(r.url)} target="_blank" rel="noreferrer"
                                        className={styles.odkaz}>↗</a>
                                 )}
                             </td>

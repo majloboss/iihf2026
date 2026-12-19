@@ -3,6 +3,7 @@ import { getGames } from '../../api/games';
 import { updateGame, getAdminGameTips, recalcPoints } from '../../api/admin';
 import gStyles from '../user/Games.module.css';
 import styles from './AdminResults.module.css';
+import { flashscoreSk } from '../../utils/flashscore';
 
 const PHASE_LABEL = { A: 'Skupina A', B: 'Skupina B', REL: 'O zostup', QF: 'Štvrťfinále', SF: 'Semifinále', BRONZE: 'O bronz', GOLD: 'Finále' };
 const PHASE_BTN   = { all: 'ALL', A: 'A', B: 'B', REL: 'REL', QF: 'QF', SF: 'SF', BRONZE: 'BR', GOLD: 'F' };
@@ -220,7 +221,7 @@ function ResultCard({ game: initGame }) {
             <div className={styles.cardVenue}>
                 <span>{game.venue}</span>
                 {game.flashscore_url && (
-                    <a href={game.flashscore_url} target="_blank" rel="noopener noreferrer"
+                    <a href={flashscoreSk(game.flashscore_url)} target="_blank" rel="noopener noreferrer"
                         className={gStyles.fsLink} title="Sledovať na FlashScore" style={{ marginLeft: 8 }}>
                         <img src="/flashscore.png" alt="FlashScore" className={gStyles.fsIcon} />
                     </a>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { apiFetch } from '../../api/client';
 import styles from './Admin.module.css';
+import { flashscoreSk } from '../../utils/flashscore';
 
 const POLL_MS = 60000;   // ako často sa obnoví stav sledovaného zápasu
 
@@ -24,7 +25,7 @@ function Watch({ item, onRefresh, onStop, onRemove }) {
         <div className={styles.card} style={{ padding: 14, marginTop: 10, borderLeft: '4px solid #0d6efd' }}>
             <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', flexWrap: 'wrap' }}>
                 <div style={{ flex: 1, minWidth: 240 }}>
-                    <a href={item.url} target="_blank" rel="noreferrer"
+                    <a href={flashscoreSk(item.url)} target="_blank" rel="noreferrer"
                        style={{ fontSize: '0.78rem', color: '#0d6efd', wordBreak: 'break-all' }}>
                         {item.url}
                     </a>

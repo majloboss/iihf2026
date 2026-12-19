@@ -8,6 +8,7 @@ import { getUclAdminTips, setUclLive, clearUclLive } from '../../api/uclAdmin';
 import UclTieSummary from '../../components/UclTieSummary';
 import gStyles from '../user/Games.module.css';
 import styles from './AdminResults.module.css';
+import { flashscoreSk } from '../../utils/flashscore';
 
 // Fázy v poradí súťaže. LF1–LF8 sú kolá ligovej fázy, zvyšok vyraďovacia časť.
 const PHASE_LABEL = {
@@ -266,7 +267,7 @@ function ResultCard({ game: initGame, onChanged }) {
                 <div className={styles.cardVenue}>
                     {game.venue && <span>{game.venue}</span>}
                     {game.flashscore_url && (
-                        <a href={game.flashscore_url} target="_blank" rel="noopener noreferrer"
+                        <a href={flashscoreSk(game.flashscore_url)} target="_blank" rel="noopener noreferrer"
                            title="Sledovať na FlashScore" style={{ display: 'flex', alignItems: 'center' }}>
                             <img src="/flashscore.png" alt="FlashScore" style={{ width: 18, height: 18 }} />
                         </a>
